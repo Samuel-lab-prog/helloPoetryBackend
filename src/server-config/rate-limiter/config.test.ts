@@ -11,7 +11,7 @@ function setNodeEnv(value: string | undefined) {
 }
 
 type RateLimiterMockVars = {
-	HAS_TRUSTED_PROXY_IPS: string[] | boolean;
+	TRUSTED_PROXY_IPS: string[];
 	RATE_LIMIT_MAX: number;
 	RATE_LIMIT_DURATION_MS: number;
 	RATE_LIMIT_HEADERS: boolean;
@@ -24,7 +24,7 @@ type RateLimiterMockVars = {
 };
 
 const baseRateLimiterVars: RateLimiterMockVars = {
-	HAS_TRUSTED_PROXY_IPS: [],
+	TRUSTED_PROXY_IPS: [],
 	RATE_LIMIT_MAX: 1000,
 	RATE_LIMIT_DURATION_MS: 60_000,
 	RATE_LIMIT_HEADERS: true,
@@ -55,11 +55,11 @@ afterEach(() => {
 
 describe('UNIT - Server Config', () => {
 	describe('Rate Limiter', () => {
-		it('Uses forwarded client IP when the proxy is trusted', async () => {
+		it('uses the closest untrusted address from a trusted proxy chain', async () => {
 			const { RATE_LIMIT_SETTINGS } = await loadRateLimiterConfig({
 				variables: {
 					TRUST_PROXY: true,
-					HAS_TRUSTED_PROXY_IPS: ['10.0.0.1'],
+					TRUSTED_PROXY_IPS: ['10.0.0.1'],
 				},
 				nodeEnv: 'development',
 			});
@@ -71,14 +71,14 @@ describe('UNIT - Server Config', () => {
 				requestIP: () => ({ address: '10.0.0.1' }),
 			} as const;
 
-			expect(RATE_LIMIT_SETTINGS.generator(request, server)).toBe('1.2.3.4');
+			expect(RATE_LIMIT_SETTINGS.generator(request, server)).toBe('5.6.7.8');
 		});
 
 		it('Falls back to direct IP when the proxy is not trusted', async () => {
 			const { RATE_LIMIT_SETTINGS } = await loadRateLimiterConfig({
 				variables: {
 					TRUST_PROXY: true,
-					HAS_TRUSTED_PROXY_IPS: ['10.0.0.1'],
+					TRUSTED_PROXY_IPS: ['10.0.0.1'],
 				},
 				nodeEnv: 'development',
 			});

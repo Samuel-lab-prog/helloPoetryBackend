@@ -1,4 +1,7 @@
-﻿# Architecture Overview
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
+# Architecture Overview
 
 This document describes how the codebase is organized and how architectural
 decisions are applied in practice.

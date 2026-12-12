@@ -9,11 +9,11 @@ import type {
 	UserStatus,
 } from '@Domains/users-management/ports/models.ts';
 import {
-	API_INSTANCE,
 	API_PREFIX,
 	handleResponse,
 	jsonRequest,
 } from '@GenericSubdomains/utils/testing/utils';
+import { API_INSTANCE } from '@GenericSubdomains/utils/testing/integration';
 import { prisma } from '@Prisma/PrismaClient';
 
 export async function getUserProfile(

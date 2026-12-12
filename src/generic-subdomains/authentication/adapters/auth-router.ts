@@ -37,7 +37,16 @@ function expireAuthCookies(cookie: Record<string, Cookie<unknown>>) {
 	}
 }
 
-function logoutAuthSession(cookie: Record<string, Cookie<unknown>>) {
+async function logoutAuthSession(
+	cookie: Record<string, Cookie<unknown>>,
+	logoutSession: AuthControllerServices['logoutSession'],
+) {
+	const token = cookie.token?.value;
+	const refreshToken = cookie.refreshToken?.value;
+	await logoutSession?.(
+		typeof token === 'string' ? token : undefined,
+		typeof refreshToken === 'string' ? refreshToken : undefined,
+	);
 	expireAuthCookies(cookie);
 	return { success: true as const };
 }
@@ -79,7 +88,7 @@ const logoutRouteOptions = {
 };
 
 export function createAuthRouter(services: AuthControllerServices) {
-	const { login, refreshSession } = services;
+	const { login, refreshSession, logoutSession } = services;
 
 	return new Elysia({ prefix: '/auth' })
 		.use(SetupPlugin)
@@ -149,7 +158,7 @@ export function createAuthRouter(services: AuthControllerServices) {
 		)
 		.post(
 			'/logout',
-			({ cookie }) => logoutAuthSession(cookie),
+			({ cookie }) => logoutAuthSession(cookie, logoutSession),
 			logoutRouteOptions,
 		);
 }

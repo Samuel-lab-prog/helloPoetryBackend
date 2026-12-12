@@ -32,46 +32,48 @@ export function bootstrapAdminFactory({
 		const { email, password, name, nickname, bio, avatarUrl } = params;
 		const passwordHash = await hashServices.hash(password);
 
-		if (await adminBootstrapRepository.findExistingAdmin()) {
-			throw new ConflictError('Admin bootstrap already completed');
-		}
+		return adminBootstrapRepository.withBootstrapLock(async (repository) => {
+			if (await repository.findExistingAdmin()) {
+				throw new ConflictError('Admin bootstrap already completed');
+			}
 
-		const existingByEmail =
-			await adminBootstrapRepository.findUserByEmail(email);
+			const existingByEmail = await repository.findUserByEmail(email);
 
-		if (existingByEmail && existingByEmail.nickname !== nickname) {
-			const nicknameTaken =
-				await adminBootstrapRepository.findUserByNickname(nickname);
-			if (nicknameTaken) {
+			if (existingByEmail && existingByEmail.nickname !== nickname) {
+				const nicknameTaken = await repository.findUserByNickname(nickname);
+				if (nicknameTaken) {
+					throw new ConflictError('Nickname already in use');
+				}
+			}
+
+			if (existingByEmail) {
+				const updated = await repository.updateUserAsAdmin(existingByEmail.id, {
+					passwordHash,
+					name,
+					nickname,
+					bio,
+					avatarUrl,
+				});
+
+				return { user: updated, created: false };
+			}
+
+			const existingByNickname = await repository.findUserByNickname(nickname);
+
+			if (existingByNickname) {
 				throw new ConflictError('Nickname already in use');
 			}
-		}
 
-		if (existingByEmail) {
-			const updated = await adminBootstrapRepository.updateUserAsAdmin(
-				existingByEmail.id,
-				{ passwordHash, name, nickname, bio, avatarUrl },
-			);
+			const created = await repository.createAdmin({
+				email,
+				passwordHash,
+				name,
+				nickname,
+				bio,
+				avatarUrl,
+			});
 
-			return { user: updated, created: false };
-		}
-
-		const existingByNickname =
-			await adminBootstrapRepository.findUserByNickname(nickname);
-
-		if (existingByNickname) {
-			throw new ConflictError('Nickname already in use');
-		}
-
-		const created = await adminBootstrapRepository.createAdmin({
-			email,
-			passwordHash,
-			name,
-			nickname,
-			bio,
-			avatarUrl,
+			return { user: created, created: true };
 		});
-
-		return { user: created, created: true };
 	};
 }

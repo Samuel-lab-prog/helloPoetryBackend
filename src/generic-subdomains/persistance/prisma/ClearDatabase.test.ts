@@ -27,6 +27,7 @@ const expectedApplicationTables = [
 	'PoemDedication',
 	'PoemLike',
 	'SavedPoem',
+	'Session',
 	'Tag',
 	'User',
 	'UserMention',

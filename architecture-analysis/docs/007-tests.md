@@ -1,3 +1,6 @@
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
 # Tests
 
 This document defines the **testing strategy** adopted in the codebase and how

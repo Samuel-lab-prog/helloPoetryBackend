@@ -1,4 +1,7 @@
-﻿# Infrastructure (Infra)
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
+# Infrastructure (Infra)
 
 This document describes the **infrastructure layer** of the system: its role,
 responsibilities, constraints, and interaction with the rest of the

@@ -1,4 +1,7 @@
-﻿# Adapters
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
+# Adapters
 
 This document explains the role, responsibilities, and constraints of adapters
 in this codebase.

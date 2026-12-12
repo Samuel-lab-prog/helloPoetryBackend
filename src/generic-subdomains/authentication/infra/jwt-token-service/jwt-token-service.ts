@@ -34,7 +34,9 @@ function isValidTokenPayload(payload: unknown): payload is TokenPayload {
 		'email' in payload &&
 		typeof payload.email === 'string' &&
 		'role' in payload &&
-		typeof payload.role === 'string'
+		typeof payload.role === 'string' &&
+		'sessionId' in payload &&
+		typeof payload.sessionId === 'string'
 	);
 }
 
@@ -63,26 +65,24 @@ function verifyToken(token: string): TokenPayload | null {
 }
 
 function fakeGenerateToken(payload: TokenPayload, _expiresIn: number): string {
-	const role = payload.role;
-	const email = payload.email;
-	const clientId = payload.clientId;
-	const tokenType = payload.tokenType;
-	return `${tokenType}-${role}-${email}-${clientId}`;
+	return `fake.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
 }
 
 function fakeVerifyToken(token: string): TokenPayload | null {
-	const parts = token.split('-');
-	if (parts.length !== 4) return null;
-	const [tokenType, role, email, clientIdStr] = parts;
-	const clientId = Number(clientIdStr);
-	if (
-		isNaN(clientId) ||
-		(tokenType !== 'access' && tokenType !== 'refresh') ||
-		(role !== 'admin' && role !== 'author' && role !== 'moderator') ||
-		!email
-	)
+	try {
+		if (!token.startsWith('fake.')) return null;
+		const payload: unknown = JSON.parse(
+			Buffer.from(token.slice(5), 'base64url').toString('utf8'),
+		);
+		return isValidTokenPayload(payload) &&
+			'clientId' in payload &&
+			'tokenType' in payload &&
+			(payload.tokenType === 'access' || payload.tokenType === 'refresh')
+			? (payload as TokenPayload)
+			: null;
+	} catch {
 		return null;
-	return { role, email, clientId, tokenType };
+	}
 }
 
 export const JwtTokenService: TokenService = {

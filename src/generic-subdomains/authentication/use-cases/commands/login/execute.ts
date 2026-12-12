@@ -2,11 +2,16 @@ import type {
 	TokenService,
 	TokenPayload,
 	LoginClientParams,
+	SessionRepository,
 } from '../../../ports/externalServices';
 import type { LoginResponse } from '../../../ports/models';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { HashServices } from '@SharedKernel/ports/HashServices';
 import { UnauthorizedError } from '@DomainError';
+import {
+	hashRefreshToken,
+	refreshSessionExpiry,
+} from '../refresh/session-token';
 import {
 	ACCESS_TOKEN_EXPIRATION_TIME,
 	REFRESH_TOKEN_EXPIRATION_TIME,
@@ -16,6 +21,7 @@ export interface LoginClientDependencies {
 	tokenService: TokenService;
 	hashService: HashServices;
 	usersContract: UsersPublicContract;
+	sessionRepository: SessionRepository;
 }
 
 const lockoutState = new Map<
@@ -30,16 +36,6 @@ const LOCKOUT_WINDOW_MS = Number(
 const LOCKOUT_DURATION_MS = Number(
 	process.env.AUTH_LOCKOUT_DURATION_MS ?? 15 * 60 * 1000,
 );
-const DEBUG_AUTH_LOGIN =
-	process.env.DEBUG_AUTH_LOGIN === 'true' ||
-	process.env.NODE_ENV === 'development';
-
-function debugLogin(message: string, details?: Record<string, unknown>) {
-	if (!DEBUG_AUTH_LOGIN) return;
-
-	console.log('[auth.login]', message, details ?? '');
-}
-
 function normalizeKey(email: string) {
 	return email.trim().toLowerCase();
 }
@@ -93,33 +89,18 @@ async function findLoginClient(
 	lockoutKey: string,
 ): Promise<LoginClient> {
 	const client = await usersContract.selectAuthUserByEmail(lockoutKey);
-	debugLogin('lookup finished', {
-		email: lockoutKey,
-		found: !!client,
-		clientId: client?.id ?? null,
-		status: client?.status ?? null,
-	});
 
 	if (client?.status === 'banned') {
-		debugLogin('blocked because client is banned', {
-			email: lockoutKey,
-			clientId: client.id,
-		});
 		registerFailedAttempt(lockoutKey);
 		throw new UnauthorizedError('Client is banned');
 	}
 
 	const lockoutEntry = getLockoutEntry(lockoutKey);
 	if (lockoutEntry?.lockedUntil && lockoutEntry.lockedUntil > Date.now()) {
-		debugLogin('blocked because lockout is active', {
-			email: lockoutKey,
-			lockedUntil: lockoutEntry.lockedUntil,
-		});
 		throw new UnauthorizedError('Too many login attempts. Try again later.');
 	}
 
 	if (!client) {
-		debugLogin('blocked because client was not found', { email: lockoutKey });
 		registerFailedAttempt(lockoutKey);
 		throw new UnauthorizedError('Invalid credentials');
 	}
@@ -136,17 +117,8 @@ async function verifyLoginPassword(
 		password,
 		client.passwordHash,
 	);
-	debugLogin('password comparison finished', {
-		email: lockoutKey,
-		clientId: client.id,
-		passwordValid: isPasswordValid,
-	});
 
 	if (isPasswordValid) return;
-	debugLogin('blocked because password did not match', {
-		email: lockoutKey,
-		clientId: client.id,
-	});
 	registerFailedAttempt(lockoutKey);
 	throw new UnauthorizedError('Invalid credentials');
 }
@@ -154,11 +126,14 @@ async function verifyLoginPassword(
 async function createLoginResponse(
 	client: LoginClient,
 	tokenService: TokenService,
+	sessionRepository: SessionRepository,
 ): Promise<LoginResponse> {
+	const sessionId = crypto.randomUUID();
 	const tokenDetails: Omit<TokenPayload, 'tokenType'> = {
 		clientId: client.id,
 		role: client.role,
 		email: client.email,
+		sessionId,
 	};
 	const accessTokenPayload: TokenPayload = {
 		...tokenDetails,
@@ -176,6 +151,15 @@ async function createLoginResponse(
 		refreshTokenPayload,
 		REFRESH_TOKEN_EXPIRATION_TIME,
 	);
+	await sessionRepository.deleteRetainedBefore(
+		new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+	);
+	await sessionRepository.create({
+		id: sessionId,
+		userId: client.id,
+		refreshTokenHash: hashRefreshToken(refreshToken),
+		expiresAt: refreshSessionExpiry(),
+	});
 	return {
 		accessToken,
 		refreshToken,
@@ -188,7 +172,6 @@ async function executeLogin(
 	params: LoginClientParams,
 ): Promise<LoginResponse> {
 	const lockoutKey = normalizeKey(params.email);
-	debugLogin('attempt started', { email: lockoutKey });
 	const client = await findLoginClient(dependencies.usersContract, lockoutKey);
 	await verifyLoginPassword(
 		client,
@@ -197,8 +180,11 @@ async function executeLogin(
 		dependencies.hashService,
 	);
 	clearLockout(lockoutKey);
-	debugLogin('login succeeded', { email: lockoutKey, clientId: client.id });
-	return createLoginResponse(client, dependencies.tokenService);
+	return createLoginResponse(
+		client,
+		dependencies.tokenService,
+		dependencies.sessionRepository,
+	);
 }
 
 export function loginClientFactory(dependencies: LoginClientDependencies) {

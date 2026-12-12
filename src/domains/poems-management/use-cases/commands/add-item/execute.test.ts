@@ -6,6 +6,7 @@
 } from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it, mock } from 'bun:test';
+import { makeAuthorPoem } from '../../test-helpers/Givens';
 import { addCollectionItemFactory } from './execute';
 
 describe.concurrent('USE-CASE - Poems Management - AddCollectionItem', () => {
@@ -13,12 +14,19 @@ describe.concurrent('USE-CASE - Poems Management - AddCollectionItem', () => {
 		const commandsRepository = {
 			addItemToCollection: mock(),
 		};
+		const queriesRepository = {
+			selectPoemById: mock().mockResolvedValue(
+				makeAuthorPoem({ author: { id: 2 }, status: 'published' }),
+			),
+		};
 
 		return {
 			sut: addCollectionItemFactory({
 				commandsRepository: commandsRepository as never,
+				queriesRepository: queriesRepository as never,
 			}),
 			commandsRepository,
+			queriesRepository,
 		};
 	};
 
@@ -39,6 +47,24 @@ describe.concurrent('USE-CASE - Poems Management - AddCollectionItem', () => {
 			poemId: 20,
 			userId: 1,
 		});
+	});
+
+	it('does not add a private poem by guessing its ID', async () => {
+		const { sut, commandsRepository, queriesRepository } = makeSut();
+		queriesRepository.selectPoemById.mockResolvedValue(
+			makeAuthorPoem({
+				id: 20,
+				author: { id: 2 },
+				status: 'published',
+				visibility: 'private',
+			}),
+		);
+
+		await expectError(
+			sut({ collectionId: 10, poemId: 20, meta }),
+			ForbiddenError,
+		);
+		expect(commandsRepository.addItemToCollection).not.toHaveBeenCalled();
 	});
 
 	it('should throw ConflictError when item already exists', async () => {

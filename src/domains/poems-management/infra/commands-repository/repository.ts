@@ -117,14 +117,16 @@ function createCollection(params: {
 function addItemToCollection(params: {
 	collectionId: number;
 	poemId: number;
+	userId: number;
 }): Promise<CommandResult<void>> {
 	return withPrismaResult(async () => {
-		const { collectionId, poemId } = params;
-		await prisma.collectionItem.create({
-			data: {
-				collectionId,
-				poemId,
-			},
+		const { collectionId, poemId, userId } = params;
+		await prisma.$transaction(async (tx) => {
+			await tx.collection.findFirstOrThrow({
+				where: { id: collectionId, userId },
+				select: { id: true },
+			});
+			await tx.collectionItem.create({ data: { collectionId, poemId } });
 		});
 		return;
 	});
@@ -133,16 +135,18 @@ function addItemToCollection(params: {
 function removeItemFromCollection(params: {
 	collectionId: number;
 	poemId: number;
+	userId: number;
 }): Promise<CommandResult<void>> {
 	return withPrismaResult(async () => {
-		const { collectionId, poemId } = params;
-		await prisma.collectionItem.delete({
-			where: {
-				collectionId_poemId: {
-					collectionId,
-					poemId,
-				},
-			},
+		const { collectionId, poemId, userId } = params;
+		await prisma.$transaction(async (tx) => {
+			await tx.collection.findFirstOrThrow({
+				where: { id: collectionId, userId },
+				select: { id: true },
+			});
+			await tx.collectionItem.delete({
+				where: { collectionId_poemId: { collectionId, poemId } },
+			});
 		});
 		return;
 	});

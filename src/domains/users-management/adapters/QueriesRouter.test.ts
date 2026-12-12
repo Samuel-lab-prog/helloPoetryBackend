@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { createUsersReadRouter } from './QueriesRouter';
 import type { UsersQueriesRouterServices } from '../ports/queries';
+import { createUsersReadRouter } from './QueriesRouter';
 
 const router = createUsersReadRouter({
 	getProfile: () =>
@@ -13,7 +13,7 @@ const router = createUsersReadRouter({
 		Promise.resolve(email === 'taken@example.test'),
 } as unknown as UsersQueriesRouterServices);
 
-describe('UNIT - Users availability endpoints', () => {
+describe('INTEGRATION - Users availability endpoints', () => {
 	it('returns nickname availability as a JSON boolean', async () => {
 		const response = await router.handle(
 			new Request('http://localhost/users/check-nickname?nickname=taken_name'),

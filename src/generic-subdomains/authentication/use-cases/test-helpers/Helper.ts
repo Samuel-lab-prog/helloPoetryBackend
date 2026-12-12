@@ -4,6 +4,7 @@ import type { UsersPublicContract } from '@Domains/users-management/public/Index
 import type { HashServices } from '@SharedKernel/ports/HashServices';
 import type {
 	LoginClientParams,
+	SessionRepository,
 	TokenService,
 } from '../../ports/externalServices';
 
@@ -52,6 +53,14 @@ function makeAuthMockFactories() {
 		tokenService: createMockedContract<TokenService>({
 			generateToken: mock(),
 			verifyToken: mock(),
+		}),
+
+		sessionRepository: createMockedContract<SessionRepository>({
+			create: mock().mockResolvedValue(undefined),
+			rotate: mock().mockResolvedValue(true),
+			isActive: mock().mockResolvedValue(true),
+			revoke: mock().mockResolvedValue(undefined),
+			deleteRetainedBefore: mock().mockResolvedValue(undefined),
 		}),
 	};
 }

@@ -1,3 +1,6 @@
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
 # Architecture Governance
 
 This guide describes the backend checks that are actually run by

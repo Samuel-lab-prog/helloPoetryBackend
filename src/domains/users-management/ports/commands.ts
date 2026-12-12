@@ -53,7 +53,7 @@ export type AdminBootstrapProfile = {
 
 export type ExistingAdminBootstrapUser = Pick<FullUser, 'id' | 'nickname'>;
 
-export interface AdminBootstrapRepository {
+export interface AdminBootstrapOperations {
 	findExistingAdmin(): Promise<boolean>;
 	findUserByEmail(email: string): Promise<ExistingAdminBootstrapUser | null>;
 	findUserByNickname(nickname: string): Promise<Pick<FullUser, 'id'> | null>;
@@ -62,4 +62,10 @@ export interface AdminBootstrapRepository {
 		profile: Omit<AdminBootstrapProfile, 'email'>,
 	): Promise<FullUser>;
 	createAdmin(profile: AdminBootstrapProfile): Promise<FullUser>;
+}
+
+export interface AdminBootstrapRepository extends AdminBootstrapOperations {
+	withBootstrapLock<T>(
+		operation: (repository: AdminBootstrapOperations) => Promise<T>,
+	): Promise<T>;
 }

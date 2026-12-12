@@ -6,12 +6,16 @@ const CDN_URL_ALLOWLIST = (process.env.CDN_URL_ALLOWLIST ?? '')
 	.filter(Boolean);
 const NODE_ENV = process.env.NODE_ENV ?? 'development';
 
-function isAllowedCdnUrl(value: string): boolean {
-	if (NODE_ENV === 'test') return true;
-	if (CDN_URL_ALLOWLIST.length === 0) return true;
+export function isAllowedCdnUrl(
+	value: string,
+	allowlist = CDN_URL_ALLOWLIST,
+	nodeEnv = NODE_ENV,
+): boolean {
+	if (nodeEnv === 'test') return true;
+	if (allowlist.length === 0) return nodeEnv !== 'production';
 	try {
 		const origin = new URL(value).origin;
-		return CDN_URL_ALLOWLIST.includes(origin);
+		return allowlist.includes(origin);
 	} catch {
 		return false;
 	}

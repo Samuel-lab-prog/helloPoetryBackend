@@ -122,8 +122,25 @@ model User {
 
   collections Collection[]
 
+  sessions Session[]
+
   mentionsCreated  UserMention[] @relation("MentionActor")
 mentionsReceived UserMention[] @relation("MentionedUser")
+}
+
+model Session {
+  id               String   @id @db.Uuid
+  userId           Int
+  refreshTokenHash String
+  createdAt        DateTime @default(now())
+  lastUsedAt       DateTime @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
 }
 
 enum UserRole {

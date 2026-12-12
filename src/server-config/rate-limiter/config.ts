@@ -1,7 +1,7 @@
 import type { Server } from 'bun';
 import { AppError } from '@AppError';
 import {
-	HAS_TRUSTED_PROXY_IPS,
+	TRUSTED_PROXY_IPS,
 	RATE_LIMIT_MAX,
 	RATE_LIMIT_DURATION_MS,
 	RATE_LIMIT_HEADERS,
@@ -12,6 +12,7 @@ import {
 	AUTH_RATE_LIMIT_DURATION_MS,
 	TRUST_PROXY,
 } from './variables';
+import { resolveClientIp } from '../utils/clientIp';
 
 const NODE_ENV = process.env.NODE_ENV ?? 'development';
 
@@ -31,25 +32,12 @@ function getRateLimitKey(
 	request: Request,
 	server: Server<null> | null,
 ): string {
-	// If behind a trusted proxy, prefer the forwarded client IP (first hop).
-	if (TRUST_PROXY && Array.isArray(HAS_TRUSTED_PROXY_IPS)) {
-		const directIp = server?.requestIP(request)?.address ?? '';
-		const isTrustedProxy = HAS_TRUSTED_PROXY_IPS.includes(directIp);
-		if (isTrustedProxy) {
-			const forwardedFor = request.headers.get('x-forwarded-for');
-			const cfConnectingIp = request.headers.get('cf-connecting-ip');
-			const clientIp =
-				(forwardedFor ?? '')
-					.split(',')
-					.map((ip) => ip.trim())
-					.filter(Boolean)[0] ??
-				cfConnectingIp ??
-				directIp;
-			if (clientIp) return clientIp;
-		}
-	}
-	// Fallback: direct IP from the server.
-	return server?.requestIP(request)?.address ?? 'unknown';
+	return resolveClientIp({
+		request,
+		directIp: server?.requestIP(request)?.address,
+		trustProxy: TRUST_PROXY,
+		trustedProxyIps: TRUSTED_PROXY_IPS,
+	});
 }
 
 /** Builds the rate-limit exceeded response. */

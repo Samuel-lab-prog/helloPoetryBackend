@@ -6,13 +6,16 @@ import {
 	UnknownError,
 } from '@DomainError';
 import { validator } from 'GlobalValidator';
+import { canViewPoem } from '../../policies/Policies';
+import type { QueriesRepository } from '../../../ports/queries';
 
 interface Dependencies {
 	commandsRepository: CommandsRepository;
+	queriesRepository: QueriesRepository;
 }
 
 export function addCollectionItemFactory(deps: Dependencies) {
-	const { commandsRepository } = deps;
+	const { commandsRepository, queriesRepository } = deps;
 
 	return async function addCollectionItem(params: {
 		collectionId: number;
@@ -28,6 +31,21 @@ export function addCollectionItemFactory(deps: Dependencies) {
 			status: requesterStatus,
 			exists: true,
 		}).withStatus(['active', 'suspended']);
+
+		const poem = await queriesRepository.selectPoemById(params.poemId);
+		if (!poem) throw new NotFoundError('Poem not found');
+		if (
+			!canViewPoem({
+				viewer: {
+					id: requesterId,
+					role: requesterRole,
+					status: requesterStatus,
+				},
+				author: { ...poem.author, directAccess: false },
+				poem,
+			})
+		)
+			throw new ForbiddenError('Poem is not available to this user');
 
 		const result = await commandsRepository.addItemToCollection({
 			collectionId: params.collectionId,

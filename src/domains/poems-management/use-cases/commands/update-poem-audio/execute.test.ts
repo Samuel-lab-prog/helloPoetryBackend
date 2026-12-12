@@ -1,4 +1,8 @@
-﻿import { ForbiddenError, NotFoundError } from '@DomainError';
+import {
+	ForbiddenError,
+	NotFoundError,
+	UnprocessableEntityError,
+} from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { makeAuthorPoem } from '../../test-helpers/Givens';
@@ -30,7 +34,7 @@ describe('USE-CASE - Poems Management - UpdatePoemAudio', () => {
 
 		const result = await updatePoemAudio({
 			poemId: 1,
-			audioUrl: 'https://cdn.example.com/poems/1/audio.mp3',
+			audioUrl: 'https://cdn.example.com/poems/1/audio/recording.mp3',
 			meta: {
 				requesterId: 1,
 				requesterStatus: 'active',
@@ -39,14 +43,32 @@ describe('USE-CASE - Poems Management - UpdatePoemAudio', () => {
 		});
 
 		expect(result).toEqual({
-			audioUrl: 'https://cdn.example.com/poems/1/audio.mp3',
+			audioUrl: 'https://cdn.example.com/poems/1/audio/recording.mp3',
 		});
 		expect(commandsRepository.updatePoemAudio).toHaveBeenCalledWith({
 			poemId: 1,
-			audioUrl: 'https://cdn.example.com/poems/1/audio.mp3',
+			audioUrl: 'https://cdn.example.com/poems/1/audio/recording.mp3',
 		});
 	});
 
+	it('rejects an audio URL uploaded for a different poem', async () => {
+		queriesRepository.selectPoemById.mockResolvedValue(
+			makeAuthorPoem({ author: { id: 1 } }),
+		);
+		await expectError(
+			updatePoemAudio({
+				poemId: 1,
+				audioUrl: 'https://cdn.example.com/poems/2/audio/recording.mp3',
+				meta: {
+					requesterId: 1,
+					requesterStatus: 'active',
+					requesterRole: 'author',
+				},
+			}),
+			UnprocessableEntityError,
+		);
+		expect(commandsRepository.updatePoemAudio).not.toHaveBeenCalled();
+	});
 	it('should forbid when author is not active', async () => {
 		queriesRepository.selectPoemById.mockResolvedValue(
 			makeAuthorPoem({ author: { id: 1 } }),

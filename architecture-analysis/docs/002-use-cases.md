@@ -1,4 +1,7 @@
-﻿# Use Cases
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
+# Use Cases
 
 This document describes how use-cases are structured, implemented, and tested in
 this codebase.

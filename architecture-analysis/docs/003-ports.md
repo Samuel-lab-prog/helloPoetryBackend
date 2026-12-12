@@ -1,3 +1,6 @@
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
 # Ports
 
 This document describes how ports are defined, used, and implemented in this

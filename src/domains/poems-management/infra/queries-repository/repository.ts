@@ -16,7 +16,7 @@ import {
 	poemPreviewSelect,
 	savedPoemSelect,
 } from './selects';
-import { mapPoem, mapPoemPreview } from './helpers';
+import { mapPoem, mapPoemPreview, visibleSavedPoemWhere } from './helpers';
 import { publicUserRelationFilter } from '@SharedKernel/policies/BannedUserVisibility';
 
 const DEFAULT_LIMIT = 20;
@@ -174,8 +174,7 @@ function selectSavedPoems(requesterId: number): Promise<SavedPoem[]> {
 			where: {
 				userId: requesterId,
 				poem: {
-					deletedAt: null,
-					author: publicUserRelationFilter,
+					...visibleSavedPoemWhere(requesterId),
 				},
 			},
 			select: savedPoemSelect,
@@ -201,6 +200,9 @@ function selectSavedPoem(params: {
 			where: {
 				userId: params.userId,
 				poemId: params.poemId,
+				poem: {
+					...visibleSavedPoemWhere(params.userId),
+				},
 			},
 			select: savedPoemSelect,
 		});
@@ -229,10 +231,7 @@ function selectCollections(requesterId: number): Promise<PoemCollection[]> {
 				description: true,
 				items: {
 					where: {
-						poem: {
-							deletedAt: null,
-							author: publicUserRelationFilter,
-						},
+						poem: visibleSavedPoemWhere(requesterId, true),
 					},
 					select: {
 						poem: {

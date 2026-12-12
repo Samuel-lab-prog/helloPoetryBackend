@@ -11,11 +11,11 @@ import type {
 	UpdatePoemResult,
 } from '@Domains/poems-management/ports/models.ts';
 import {
-	API_INSTANCE,
 	API_PREFIX,
 	handleResponse,
 	jsonRequest,
 } from '@GenericSubdomains/utils/testing/utils.ts';
+import { API_INSTANCE } from '@GenericSubdomains/utils/testing/integration';
 import { prisma } from '@Prisma/PrismaClient.ts';
 import { poemsData, poemsForUpdate } from '../data/Index.ts';
 import { type AuthUser } from './Auth.ts';

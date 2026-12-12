@@ -1,3 +1,6 @@
+> **Historical reference — not the current source of truth.** See
+> [the current backend docs](../../docs/README.md).
+
 # Dependency Injection
 
 This document describes how dependency injection is performed in the application

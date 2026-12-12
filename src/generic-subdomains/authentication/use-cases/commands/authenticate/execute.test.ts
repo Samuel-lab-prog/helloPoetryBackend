@@ -17,11 +17,13 @@ describe.concurrent('USE-CASE - Authentication - AuthenticateClient', () => {
 		});
 
 		it('should return correct client data', async () => {
-			const scenario = makeAuthScenario().withTokenValid().withAuthUser({
-				id: 99,
-				role: 'admin',
-				status: 'active',
-			});
+			const scenario = makeAuthScenario()
+				.withTokenValid({ clientId: 99 })
+				.withAuthUser({
+					id: 99,
+					role: 'admin',
+					status: 'active',
+				});
 
 			const result = await scenario.executeAuthenticate();
 
@@ -30,6 +32,13 @@ describe.concurrent('USE-CASE - Authentication - AuthenticateClient', () => {
 				role: 'admin',
 				status: 'active',
 			});
+		});
+
+		it('rejects access tokens for revoked sessions', async () => {
+			const scenario = makeAuthScenario().withTokenValid().withAuthUser();
+			scenario.mocks.sessionRepository.isActive.mockResolvedValueOnce(false);
+
+			await expectError(scenario.executeAuthenticate(), UnauthorizedError);
 		});
 	});
 

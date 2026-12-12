@@ -5,6 +5,7 @@ import type { CommandResult } from '@SharedKernel/Types';
 
 import type {
 	AdminBootstrapRepository,
+	AdminBootstrapProfile,
 	CommandsRepository,
 } from '../../ports/commands';
 import type {
@@ -131,6 +132,59 @@ const createAdmin: AdminBootstrapRepository['createAdmin'] = (profile) =>
 	});
 
 export const adminBootstrapRepository: AdminBootstrapRepository = {
+	withBootstrapLock(operation) {
+		return prisma.$transaction(async (tx) => {
+			await tx.$queryRaw`WITH bootstrap_lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(1952805748)) SELECT 1::int AS locked FROM bootstrap_lock`;
+			const transactionRepository = {
+				findExistingAdmin: async () => {
+					const admin = await tx.user.findFirst({
+						where: { role: 'admin', deletedAt: null },
+						select: { id: true },
+					});
+					return admin !== null;
+				},
+				findUserByEmail: (email: string) =>
+					tx.user.findUnique({
+						where: { email },
+						select: { id: true, nickname: true },
+					}),
+				findUserByNickname: (nickname: string) =>
+					tx.user.findUnique({ where: { nickname }, select: { id: true } }),
+				updateUserAsAdmin: (
+					userId: number,
+					profile: Omit<AdminBootstrapProfile, 'email'>,
+				) =>
+					tx.user.update({
+						where: { id: userId },
+						data: {
+							role: 'admin',
+							passwordHash: profile.passwordHash,
+							name: profile.name,
+							nickname: profile.nickname,
+							bio: profile.bio,
+							...(profile.avatarUrl !== undefined
+								? { avatarUrl: profile.avatarUrl }
+								: {}),
+						},
+						select: fullUserSelect,
+					}),
+				createAdmin: (profile: AdminBootstrapProfile) =>
+					tx.user.create({
+						data: {
+							email: profile.email,
+							passwordHash: profile.passwordHash,
+							name: profile.name,
+							nickname: profile.nickname,
+							bio: profile.bio,
+							avatarUrl: profile.avatarUrl ?? null,
+							role: 'admin',
+						},
+						select: fullUserSelect,
+					}),
+			};
+			return operation(transactionRepository);
+		});
+	},
 	findExistingAdmin,
 	findUserByEmail,
 	findUserByNickname,

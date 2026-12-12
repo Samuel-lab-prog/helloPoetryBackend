@@ -1,8 +1,14 @@
 import type { CommandsRepository } from '../../../ports/commands';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
-import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import { validator } from 'GlobalValidator';
 import type { QueriesRepository } from '@Domains/poems-management/ports/queries';
+import { canViewPoem } from '../../policies/Policies';
 
 interface Dependencies {
 	commandsRepository: CommandsRepository;
@@ -27,6 +33,18 @@ export function savePoemFactory(deps: Dependencies) {
 		if (!poemInfo) throw new NotFoundError('Poem not found');
 		if (poemInfo.author.id === userId)
 			throw new ConflictError('Cannot save your own poem');
+		if (
+			!canViewPoem({
+				viewer: {
+					id: userId,
+					status: userInfo.status,
+					role: userInfo.role,
+				},
+				author: { ...poemInfo.author, directAccess: false },
+				poem: poemInfo,
+			})
+		)
+			throw new ForbiddenError('Poem is not available to this user');
 
 		const result = await commandsRepository.savePoem({ poemId, userId });
 		if (result.ok === true) return result.data;

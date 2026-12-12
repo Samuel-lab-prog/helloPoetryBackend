@@ -3,6 +3,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { makeAuthScenario } from '../../test-helpers/Helper';
+import { logoutSessionFactory } from './execute';
 
 describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 	describe('Successful execution', () => {
@@ -25,14 +26,20 @@ describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 			});
 		});
 
-		it('accepts a previously issued refresh token again because revocation is not persisted', async () => {
+		it('rejects reuse of a refresh token after atomic rotation', async () => {
 			const scenario = makeAuthScenario()
 				.withTokenValid({ tokenType: 'refresh' })
 				.withAuthUser()
 				.withTokenGenerated();
 
+			scenario.mocks.sessionRepository.rotate
+				.mockResolvedValueOnce(true)
+				.mockResolvedValueOnce(false);
 			await scenario.executeRefresh('previous-refresh-token');
-			await scenario.executeRefresh('previous-refresh-token');
+			await expectError(
+				scenario.executeRefresh('previous-refresh-token'),
+				UnauthorizedError,
+			);
 
 			expect(scenario.mocks.tokenService.verifyToken).toHaveBeenCalledTimes(2);
 			expect(scenario.mocks.tokenService.verifyToken).toHaveBeenNthCalledWith(
@@ -47,7 +54,11 @@ describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 
 		it('should return correct client data', async () => {
 			const scenario = makeAuthScenario()
-				.withTokenValid({ email: 'admin@mail.com', tokenType: 'refresh' })
+				.withTokenValid({
+					email: 'admin@mail.com',
+					clientId: 10,
+					tokenType: 'refresh',
+				})
 				.withAuthUser({
 					id: 10,
 					email: 'admin@mail.com',
@@ -102,7 +113,7 @@ describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 	describe('Client validation', () => {
 		it('should throw UnauthorizedError when client does not exist', async () => {
 			const scenario = makeAuthScenario()
-				.withTokenValid({ tokenType: 'refresh' })
+				.withTokenValid({ tokenType: 'refresh', clientId: 42 })
 				.withAuthUserNotFound();
 
 			await expectError(scenario.executeRefresh(), UnauthorizedError);
@@ -133,7 +144,7 @@ describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 	describe('Token generation', () => {
 		it('should generate access and refresh tokens with correct payloads', async () => {
 			const scenario = makeAuthScenario()
-				.withTokenValid({ tokenType: 'refresh' })
+				.withTokenValid({ tokenType: 'refresh', clientId: 42 })
 				.withAuthUser({
 					id: 42,
 					role: 'author',
@@ -149,6 +160,7 @@ describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 					role: 'author',
 					email: 'poet@mail.com',
 					tokenType: 'access',
+					sessionId: '00000000-0000-4000-8000-000000000001',
 				},
 				expect.any(Number),
 			);
@@ -158,6 +170,7 @@ describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 					role: 'author',
 					email: 'poet@mail.com',
 					tokenType: 'refresh',
+					sessionId: '00000000-0000-4000-8000-000000000001',
 				},
 				expect.any(Number),
 			);
@@ -184,5 +197,39 @@ describe.concurrent('USE-CASE - Authentication - RefreshSession', () => {
 
 			await expectError(scenario.executeRefresh(), Error);
 		});
+	});
+});
+
+describe('USE-CASE - Authentication - LogoutSession', () => {
+	it('revokes only the session identified by a verified session token', async () => {
+		const scenario = makeAuthScenario().withTokenValid({
+			clientId: 19,
+			tokenType: 'access',
+			sessionId: '00000000-0000-4000-8000-000000000019',
+		});
+		const logoutSession = logoutSessionFactory({
+			tokenService: scenario.mocks.tokenService,
+			sessionRepository: scenario.mocks.sessionRepository,
+		});
+
+		await logoutSession('valid-access-token');
+
+		expect(scenario.mocks.sessionRepository.revoke).toHaveBeenCalledWith(
+			'00000000-0000-4000-8000-000000000019',
+			19,
+			expect.any(Date),
+		);
+	});
+
+	it('ignores unverifiable tokens and does not revoke an unrelated session', async () => {
+		const scenario = makeAuthScenario().withTokenInvalid();
+		const logoutSession = logoutSessionFactory({
+			tokenService: scenario.mocks.tokenService,
+			sessionRepository: scenario.mocks.sessionRepository,
+		});
+
+		await logoutSession('invalid-access-token', 'invalid-refresh-token');
+
+		expect(scenario.mocks.sessionRepository.revoke).not.toHaveBeenCalled();
 	});
 });

@@ -68,6 +68,7 @@ const commandsRouterServices: CommandsRouterServices = {
 	}),
 	addItemToCollection: addCollectionItemFactory({
 		commandsRepository,
+		queriesRepository,
 	}),
 	removeItemFromCollection: removeCollectionItemFactory({
 		commandsRepository,

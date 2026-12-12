@@ -1,5 +1,6 @@
 import { UnauthorizedError } from '@DomainError';
 import { describe, expect, it } from 'bun:test';
+import { createHash } from 'node:crypto';
 
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { makeAuthScenario } from '../../test-helpers/Helper';
@@ -45,6 +46,30 @@ describe.concurrent('USE-CASE - Authentication - LoginClient', () => {
 				},
 			});
 		});
+
+		it('persists only a hash for a newly created device session', async () => {
+			const scenario = makeAuthScenario()
+				.withAuthUser()
+				.withPasswordValid()
+				.withTokenGenerated('generated-refresh-token');
+
+			await scenario.executeLogin();
+
+			expect(scenario.mocks.sessionRepository.create).toHaveBeenCalledWith(
+				expect.objectContaining({
+					id: expect.any(String),
+					userId: expect.any(Number),
+					refreshTokenHash: createHash('sha256')
+						.update('generated-refresh-token')
+						.digest('hex'),
+					expiresAt: expect.any(Date),
+				}),
+			);
+			expect(
+				scenario.mocks.sessionRepository.create.mock.calls[0]?.[0]
+					.refreshTokenHash,
+			).not.toBe('generated-refresh-token');
+		});
 	});
 	describe('Credentials validation', () => {
 		it('should throw UnauthorizedError when client does not exist', async () => {
@@ -84,6 +109,7 @@ describe.concurrent('USE-CASE - Authentication - LoginClient', () => {
 					clientId: 42,
 					role: 'author',
 					email: 'test@mail.com',
+					sessionId: expect.any(String),
 					tokenType: 'access',
 				},
 				expect.any(Number),

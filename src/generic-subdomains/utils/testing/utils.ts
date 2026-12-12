@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { HeadersInit } from 'bun';
 import { expect, mock } from 'bun:test';
-import { testServer } from '../../../Index';
 import type { AppError } from '../error-handling/app-error/util';
 
 type JsonRequestOptions<TBody = unknown> = Omit<
@@ -92,10 +91,6 @@ export function expectError(
  * We are not using -1 because the API might have validation that rejects negative IDs before it even checks if they exist, which would prevent us from testing the "not found" logic in the handlers.
  */
 export const NON_EXISTENT_ID = 999999999;
-/**
- * The app instance used for testing. We create a new Elysia instance and use our server for handling requests in tests.
- */
-export const API_INSTANCE = testServer;
 /**
  * The API prefix used for making requests to the test server. This should match the prefix defined in the server setup.
  */

@@ -15,6 +15,7 @@ export const applicationTables = [
 	'PoemDedication',
 	'PoemLike',
 	'SavedPoem',
+	'Session',
 	'Tag',
 	'User',
 	'UserMention',

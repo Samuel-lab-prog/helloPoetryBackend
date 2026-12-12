@@ -1,204 +1,108 @@
-# Server Config Security Notes
+# Server configuration and security reference
 
-This document summarizes what the backend already protects against and which
-security controls are in place.
+This is the configuration reference closest to the implementation. For local
+setup see [`backend/docs/onboarding.md`](../../docs/onboarding.md); for
+deployment limits see [`backend/docs/deployment.md`](../../docs/deployment.md).
+The validator and consuming source files remain authoritative if this reference
+drifts.
 
-## Quick Start
+## Environment loading and validation
 
-1. Define the required production environment variables (see list below).
-2. Use HTTPS in production for cookies and asset URLs.
-3. Only enable cross-site cookies if strictly required.
+`utils/loadEnv.ts` loads `.env.${NODE_ENV}` first and falls back to `.env`. When
+`NODE_ENV` is unset, it uses `BUN_ENV`, then `BUN_TEST`, then `development`.
+`prisma.config.ts` imports the environment loader too. Avoid assuming that a
+local env file exists, and never publish its values.
 
-## Environment Variables Used
+`utils/validateEnv.ts` recognizes the variables grouped below and checks
+conditional requirements. It prints variable names and set/empty state, not
+their values.
 
-### Required
+| Requirement         | Condition in current validator                                                                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`      | Required in every environment; `databaseSafety.ts` also checks that the DB identity matches the selected environment.                                                            |
+| `JWT_SECRET_KEY`    | Required except when `NODE_ENV=test`; test token config has an intentional test-only fallback.                                                                                   |
+| `CORS_ORIGIN`       | Required by `validateEnv` in production when `CROSS_SITE_COOKIES=true`. `FRONTEND_URL` is a CORS fallback in `cors/variables.ts`, but does not replace this validator condition. |
+| `TRUSTED_PROXY_IPS` | Required by validation when `TRUST_PROXY=true`; production rate-limit config rejects an empty trusted list.                                                                      |
 
-- `DATABASE_URL`
-- `JWT_SECRET_KEY`
-- `CORS_ORIGIN` or `FRONTEND_URL` (required when `CROSS_SITE_COOKIES=true`)
-- `S3_BUCKET_NAME`
-- `AWS_REGION`
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `S3_PUBLIC_BASE_URL` (if not using the default AWS bucket URL)
-- `TRUST_PROXY` (if behind a proxy)
-- `TRUSTED_PROXY_IPS` (required when `TRUST_PROXY=true`)
-- `CSRF_ENABLED` (if using cross-site cookies)
+S3 variables, bootstrap credentials, and optional tuning settings are not in
+that startup-required table. Their consumers may still require valid
+configuration for the related feature. `storage.service.ts` uses AWS SDK
+configuration and has code defaults for region/bucket; successful upload still
+requires an accessible storage setup.
 
-### Optional / Defaults Available
+## Recognized settings
 
-- `AUTH_LOCKOUT_DURATION_MS`
-- `AUTH_LOCKOUT_THRESHOLD`
-- `AUTH_LOCKOUT_WINDOW_MS`
-- `AUTH_RATE_LIMIT_DURATION_MS`
-- `AUTH_RATE_LIMIT_MAX`
-- `AWS_SESSION_TOKEN`
-- `BCRYPT_SALT_ROUNDS`
-- `BODY_LIMIT_BYTES`
-- `CDN_URL_ALLOWLIST`
-- `COOKIE_DOMAIN`
-- `CROSS_SITE_COOKIES`
-- `CSRF_ORIGIN_ALLOWLIST`
-- `CSRF_SKIP_PATHS`
-- `JWT_AUDIENCE`
-- `JWT_ISSUER`
-- `JWT_REQUIRE_CLAIMS`
-- `MAX_AVATAR_UPLOAD_BYTES`
-- `MAX_POEM_AUDIO_UPLOAD_BYTES`
-- `NODE_ENV`
-- `PORT`
-- `RATE_LIMIT_DURATION_MS`
-- `RATE_LIMIT_MAX`
-- `RATE_LIMIT_CONTEXT_SIZE`
-- `RATE_LIMIT_ERROR_JSON`
-- `RATE_LIMIT_HEADERS`
-- `RATE_LIMIT_SKIP_PATHS`
-- `S3_SIGNED_URL_EXPIRES_IN`
-- `SECURITY_HEADERS_ENABLED`
+The exhaustive current list is `ALL_ENV_VARS` in `utils/validateEnv.ts`. It
+includes:
 
-## Defaults and Missing Env Behavior
+- Database/runtime: `DATABASE_URL`, `NODE_ENV`, `PORT`, `BODY_LIMIT_BYTES`.
+- Auth/cookies/CSRF: `JWT_SECRET_KEY`, `JWT_ISSUER`, `JWT_AUDIENCE`,
+  `JWT_REQUIRE_CLAIMS`, `COOKIE_DOMAIN`, `CROSS_SITE_COOKIES`, `CSRF_ENABLED`,
+  `CSRF_ORIGIN_ALLOWLIST`, `CSRF_SKIP_PATHS`.
+- CORS/proxy: `CORS_ORIGIN`, `FRONTEND_URL`, `TRUST_PROXY`, `TRUSTED_PROXY_IPS`.
+- Abuse/security controls: `SECURITY_HEADERS_ENABLED`,
+  `AUTH_LOCKOUT_DURATION_MS`, `AUTH_LOCKOUT_THRESHOLD`,
+  `AUTH_LOCKOUT_WINDOW_MS`, `AUTH_RATE_LIMIT_DURATION_MS`,
+  `AUTH_RATE_LIMIT_MAX`, `RATE_LIMIT_CONTEXT_SIZE`, `RATE_LIMIT_ERROR_JSON`,
+  `RATE_LIMIT_HEADERS`, `RATE_LIMIT_SKIP_PATHS`.
+- Storage/uploads: `S3_BUCKET_NAME`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `S3_PUBLIC_BASE_URL`,
+  `S3_SIGNED_URL_EXPIRES_IN`, `MAX_AVATAR_UPLOAD_BYTES`,
+  `MAX_POEM_AUDIO_UPLOAD_BYTES`, `CDN_URL_ALLOWLIST`.
+- Hashing: `BCRYPT_SALT_ROUNDS`.
 
-These are the defaults used by the server-config files in this folder and what
-happens when environment variables are missing or invalid.
+The internal bootstrap endpoint also reads `BOOTSTRAP_SECRET` and
+`BOOTSTRAP_ALLOWED_IPS` directly; these are not in `ALL_ENV_VARS` and are not
+validated as general startup requirements. See
+`domains/users-management/adapters/InternalRouter.ts` and
+`generic-subdomains/utils/security/csrfPlugin.ts` for current behavior.
 
-### Env Parsers (`envParsers.ts`)
+## Defaults and behavior
 
-- `parseBoolean({ value, fallback })`: returns the fallback if `value` is
-  undefined, otherwise treats `1|true|yes|on` (case-insensitive) as `true`.
-- `parseNumber({ name, value, fallback, min })`: returns the fallback if `value`
-  is undefined/empty; logs a warning and falls back when `value` is not a finite
-  number or is lower than `min`.
-- `parseCsv({ value })`: returns a trimmed, non-empty list split by commas;
-  returns an empty list when `value` is undefined.
+- `PORT`: `5000`; `BODY_LIMIT_BYTES`: 1,000,000.
+- Security headers default on; the server setting can disable them with
+  `SECURITY_HEADERS_ENABLED=false`.
+- Cross-site cookies default off. Cookie auth uses `HttpOnly` for
+  access/refresh; CSRF cookie is readable by frontend code. Cookies use `Secure`
+  in production or cross-site mode and `SameSite=None` for cross-site mode,
+  otherwise `Lax`.
+- CSRF turns on when `CSRF_ENABLED`, cross-site cookies, or configured
+  cross-site CORS is active. Unsafe requests require an allowed Origin/Referer
+  and matching CSRF cookie/header, except configured skip cases. Login is a
+  default skip to permit initial authentication; `/auth/csrf` supplies the token
+  bootstrap.
+- `CORS_ORIGIN` is a comma-separated allowlist; `FRONTEND_URL` is used when the
+  CORS list is empty. Production with no configured CORS origins blocks
+  cross-site requests and logs a warning; production cross-site cookie
+  configuration is validated separately.
+- Rate limits default to global 1000 requests/15 minutes and auth 20/15 minutes.
+  `TRUST_PROXY` defaults false; forwarded client IPs are trusted only through
+  the configured proxy allowlist in rate-limit configuration.
+- Upload size/MIME and CDN URL constraints are applied by the upload/storage and
+  validators; actual S3 account policy is external and cannot be verified from
+  source.
 
-### Core Server Settings (`config.ts`)
+Defaults are defined in `config.ts`, `auth/variables.ts`, `cors/variables.ts`,
+`rate-limiter/variables.ts`, and upload service/schema modules. Recheck those
+files when changing a setting.
 
-- `PORT`: defaults to `5000`.
-- `BODY_LIMIT_BYTES`: defaults to `1_000_000` bytes.
-- `SECURITY_HEADERS_ENABLED`: defaults to `true` (set to `false` to disable).
-- `DATABASE_URL`: required in every environment. `NODE_ENV=development` must use
-  a database/schema containing `dev` or `development`; `NODE_ENV=test` must use
-  a database/schema containing `test`.
+## Implemented control boundaries
 
-### Auth/Token Settings (`auth/config.ts`)
+The code includes request schemas, body limits, XSS sanitization, centralized
+errors, cookie auth, CSRF/origin checks, CORS, security headers, rate limiting,
+role/status policies and signed upload flows. These are implementation
+mechanisms, not evidence of a completed security review or production
+configuration.
 
-- `COOKIE_DOMAIN`: optional; omitted when empty.
-- `CROSS_SITE_COOKIES`: defaults to `false`.
-- `CSRF_ENABLED`: defaults to `false`; CSRF is also enabled automatically if
-  cross-site cookies or cross-site CORS are configured.
-- `JWT_SECRET_KEY`: required outside tests; defaults to `test-secret` in tests.
-- `TOKEN_EXPIRATION_TIME`: defaults to `3600` seconds (constant, not an env).
+Logout expires the browser's access, refresh and CSRF cookies. It does not
+revoke a copied JWT server-side. Multi-instance lockout persistence, token
+revocation, deployment proxy topology, bucket policy, monitoring and operational
+secret rotation are not established by this repository configuration.
 
-### Env Validation (`validateEnv.ts`)
+## Safe local configuration
 
-- `validateServerEnv()` checks required envs at startup and throws
-  `MissingEnvVarError` when a required value is missing.
-- Requirements:
-  - `DATABASE_URL`
-  - `JWT_SECRET_KEY` outside tests
-  - `CORS_ORIGIN` or `FRONTEND_URL` when `CROSS_SITE_COOKIES=true`
-  - `TRUSTED_PROXY_IPS` when `TRUST_PROXY=true`
-- Database target validation rejects test runs pointed at dev/prod databases,
-  development runs pointed at test/prod databases, and production runs pointed
-  at dev/test databases.
-
-### CORS Settings (`cors/config.ts`, `cors/variables.ts`)
-
-- `CORS_ORIGIN`: comma-separated allowlist of origins.
-- `FRONTEND_URL`: fallback single origin when `CORS_ORIGIN` is empty.
-- In production, if `CROSS_SITE_COOKIES=true` and no CORS origin is configured,
-  the server throws a configuration error on boot.
-- In production, if CORS origins are missing (and cross-site cookies are not
-  enabled), the server logs a warning and will block cross-site requests.
-
-### Rate Limiter Settings (`rate-limiter/config.ts`, `rate-limiter/variables.ts`)
-
-- `RATE_LIMIT_MAX`: defaults to `1000`.
-- `RATE_LIMIT_DURATION_MS`: defaults to `900000` (15 minutes).
-- `AUTH_RATE_LIMIT_MAX`: defaults to `20`.
-- `AUTH_RATE_LIMIT_DURATION_MS`: defaults to `900000` (15 minutes).
-- `RATE_LIMIT_CONTEXT_SIZE`: defaults to `10000`.
-- `RATE_LIMIT_HEADERS`: defaults to `true`.
-- `RATE_LIMIT_ERROR_JSON`: defaults to `true`.
-- `RATE_LIMIT_SKIP_PATHS`: defaults to `/health,/metrics` (comma-separated
-  list).
-- `TRUST_PROXY`: defaults to `false`.
-- `TRUSTED_PROXY_IPS`: defaults to empty.
-- Invalid boolean/number values fall back to defaults and log a warning.
-- In production, if `TRUST_PROXY=true` but `TRUSTED_PROXY_IPS` is empty, the
-  server throws a configuration error on boot.
-
-## What The Server Is Protected Against
-
-- XSS via untrusted inputs (server-side sanitization and schema validation).
-- Malformed or oversized payloads (schema validation + body size limit).
-- Brute-force password guessing (bcrypt + login lockout).
-- Basic CSRF (token validation on unsafe methods).
-- CSRF from untrusted origins (Origin/Referer allowlist).
-- Abuse spikes (global and auth-specific rate limits).
-- Upload abuse (MIME allowlists + S3 presigned POST size limits).
-- Unauthorized access (role/status checks and policy gates).
-- Untrusted media URLs (CDN allowlist validation).
-
-## Adopted Security Practices
-
-- Input sanitization:
-  - Global string sanitization is applied in `ELYSIA_SETTINGS` to reduce XSS
-    risk.
-- Input validation with strict schemas:
-  - Requests validate types, limits, and formats (e.g. poem content size,
-    nickname format, pagination limits).
-- Body size limiting:
-  - Requests are capped by `BODY_LIMIT_BYTES` (default 1 MB).
-- Password hashing:
-  - Bcrypt is used with a configurable cost (`BCRYPT_SALT_ROUNDS`) and a safe
-    default.
-- JWT handling:
-  - JWTs are signed with a secret from environment (`JWT_SECRET_KEY`).
-  - Optional issuer/audience/jti validation (`JWT_ISSUER`, `JWT_AUDIENCE`,
-    `JWT_REQUIRE_CLAIMS`).
-- Cookies:
-  - HTTP-only cookies are used.
-  - `SameSite` and `Secure` are set based on environment and cross-site
-    configuration.
-  - `POST /auth/logout` expires the access, refresh, and CSRF cookies for the
-    browser after CSRF validation. It does not revoke copied JWTs server-side;
-    refresh-token revocation requires persistent session state.
-- CSRF protection:
-  - A CSRF cookie is set at login.
-  - Unsafe methods require `x-csrf-token` to match the cookie value.
-  - Enabled by `CSRF_ENABLED=true` or when cross-site cookies are used.
-  - Origin/Referer must match the CORS origin allowlist. `CSRF_ORIGIN_ALLOWLIST`
-    can narrow that list; it cannot expand it. If neither list has a trusted
-    origin, unsafe requests are rejected.
-- Security headers:
-  - HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
-    Permissions-Policy.
-  - Can be disabled with `SECURITY_HEADERS_ENABLED=false`.
-- Rate limiting:
-  - Global and auth-specific rate limits are enabled.
-  - Proxy trust uses an allowlist to avoid spoofing.
-- Error normalization:
-  - Centralized error handling avoids leaking internal details.
-- Upload security:
-  - Presigned POSTs enforce content type and size limits on S3.
-  - Allowed MIME types are restricted for image and audio uploads.
-- CDN URL allowlist:
-  - `avatarUrl` and `audioUrl` are validated against `CDN_URL_ALLOWLIST` when
-    set.
-- Access control:
-  - Role and status checks are enforced in use-cases and policies.
-
-## Notes
-
-- If you enable cross-site cookies, CSRF is automatically enabled and required.
-- If you expose public search endpoints, keep length and pattern limits in sync
-  with schemas.
-
-## Future Security Improvements
-
-- Persist login lockout in Redis for multi-instance setups.
-- Add JWT revocation (store and check `jti`).
-- Audit sensitive events (login, password/email changes, uploads).
-- Validate uploads after S3 (HeadObject + delete if invalid).
-- Consider a WAF or application firewall for automated abuse.
+Use local untracked environment files and distinct development/test database
+identities. Do not place real secrets in documentation, source control,
+browser-exposed `VITE_*` values or command output. `bun run check:env:dev` and
+`bun run check:env:test` inspect config/identity; they do not provision or
+migrate a database.

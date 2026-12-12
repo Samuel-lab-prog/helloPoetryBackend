@@ -21,6 +21,7 @@ const createAdmin = mock<AdminBootstrapRepository['createAdmin']>(() =>
 );
 
 const adminBootstrapRepository: AdminBootstrapRepository = {
+	withBootstrapLock: (operation) => operation(adminBootstrapRepository),
 	findExistingAdmin,
 	findUserByEmail,
 	findUserByNickname,

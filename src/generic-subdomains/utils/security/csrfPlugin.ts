@@ -8,6 +8,11 @@ import {
 } from 'server-config/config';
 import { CORS_ORIGINS } from 'server-config/cors/variables';
 import { originMatchesAllowlist } from 'server-config/utils/origin';
+import { resolveClientIp } from 'server-config/utils/clientIp';
+import {
+	TRUST_PROXY,
+	TRUSTED_PROXY_IPS,
+} from 'server-config/rate-limiter/variables';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const DEFAULT_SKIP_PATHS = [`${API_URL_PREFIX}/auth/login`];
@@ -29,20 +34,6 @@ const BOOTSTRAP_ALLOWED_IPS = (process.env.BOOTSTRAP_ALLOWED_IPS ?? '')
 	.split(',')
 	.map((ip) => ip.trim())
 	.filter(Boolean);
-
-function getClientIp(request: Request): string {
-	const forwarded = request.headers.get('x-forwarded-for') ?? '';
-	if (forwarded) {
-		const first = forwarded.split(',')[0]?.trim();
-		if (first) return first;
-	}
-	return (
-		request.headers.get('cf-connecting-ip') ??
-		request.headers.get('x-real-ip') ??
-		request.headers.get('x-client-ip') ??
-		''
-	);
-}
 
 export function createCsrfOriginValidator(
 	corsOrigins: string[],
@@ -89,20 +80,30 @@ export function createCsrfGuard(
 	return ({
 		request,
 		cookie,
+		server,
 	}: {
 		request: Request;
 		cookie: Record<string, Cookie<unknown>>;
+		server?: {
+			requestIP: (request: Request) => { address: string } | null;
+		} | null;
 	}) => {
 		if (!options.isEnabled()) return;
 		if (SAFE_METHODS.has(request.method)) return;
 
 		const pathname = new URL(request.url).pathname;
 		if (
-			pathname.startsWith(BOOTSTRAP_PATH) &&
+			pathname === BOOTSTRAP_PATH &&
+			request.method === 'POST' &&
 			BOOTSTRAP_SECRET &&
 			request.headers.get(BOOTSTRAP_HEADER) === BOOTSTRAP_SECRET
 		) {
-			const clientIp = getClientIp(request);
+			const clientIp = resolveClientIp({
+				request,
+				directIp: server?.requestIP(request)?.address,
+				trustProxy: TRUST_PROXY,
+				trustedProxyIps: TRUSTED_PROXY_IPS,
+			});
 			if (
 				clientIp &&
 				BOOTSTRAP_ALLOWED_IPS.length > 0 &&

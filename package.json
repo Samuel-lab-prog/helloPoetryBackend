@@ -31,11 +31,11 @@
 		"test:prepare": "bun run db:migrate:test",
 		"test:run": "cross-env NODE_ENV=test bun test --reporter=junit --reporter-outfile=./bun.xml",
 		"test:all": "bun run test:prepare && bun run test:run",
-		"test:use-case": "cross-env NODE_ENV=test bun test ./src -t USE-CASE",
-		"test:policy": "cross-env NODE_ENV=test bun test ./src -t POLICY --concurrent",
+		"test:use-case": "cross-env NODE_ENV=test bun test ./src/domains/feed-engine/use-cases ./src/domains/friends-management/use-cases ./src/domains/interactions/use-cases ./src/domains/moderation/use-cases ./src/domains/notifications/use-cases ./src/domains/poems-management/use-cases ./src/domains/users-management/use-cases ./src/generic-subdomains/authentication/use-cases -t USE-CASE",
+		"test:policy": "cross-env NODE_ENV=test bun test ./src/domains/poems-management/use-cases/policies ./src/domains/users-management/use-cases/policies -t POLICY --concurrent",
 		"test:unit": "bun run test:use-case && bun run test:policy && bun run test:unit:additional",
-		"test:unit:additional": "cross-env NODE_ENV=test bun test ./src -t UNIT && cross-env NODE_ENV=test bun test ./src/shared-kernel/infra/Bcrypt.test.ts ./src/server-config/utils/databaseSafety.test.ts ./src/generic-subdomains/utils/testing/utils.test.ts ./src/generic-subdomains/utils/requests-handling/xss-clean/xssClean.test.ts ./src/domains/poems-management/infra/queries-repository/helpers.test.ts ./src/domains/interactions/infra/queries-repository/helpers.test.ts ./src/generic-subdomains/persistance/prisma/ClearDatabase.test.ts",
-		"test:integration": "bun run test:prepare && cross-env NODE_ENV=test bun test -t INTEGRATION",
+		"test:unit:additional": "cross-env NODE_ENV=test bun test ./src/server-config/cors/config.test.ts ./src/server-config/rate-limiter/config.test.ts ./src/server-config/rate-limiter/plugin.test.ts ./src/server-config/utils/clientIp.test.ts ./src/shared-kernel/validators/Url.test.ts ./src/generic-subdomains/utils/security/csrfPlugin.test.ts ./src/generic-subdomains/utils/security/securityHeadersPlugin.test.ts ./src/generic-subdomains/authentication/adapters/auth-router.test.ts -t UNIT && cross-env NODE_ENV=test bun test ./src/shared-kernel/infra/Bcrypt.test.ts ./src/server-config/utils/databaseSafety.test.ts ./src/generic-subdomains/utils/testing/utils.test.ts ./src/generic-subdomains/utils/requests-handling/xss-clean/xssClean.test.ts ./src/domains/poems-management/infra/queries-repository/helpers.test.ts ./src/domains/interactions/infra/queries-repository/helpers.test.ts ./src/generic-subdomains/persistance/prisma/ClearDatabase.test.ts",
+		"test:integration": "bun run test:prepare && cross-env NODE_ENV=test bun test --parallel=1 --max-concurrency=1 -t INTEGRATION",
 		"test:e2e": "bun run test:prepare && cross-env NODE_ENV=test playwright test",
 		"typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json",
 		"check:e2e": "bun run check:env:test && bun run test:e2e",
@@ -98,15 +98,15 @@
 		"compose": "docker-compose up --build"
 	},
 	"dependencies": {
-		"prisma": "^7.9.1",
+		"prisma": "^7.10.1",
 		"cross-env": "^10.1.0",
 		"@aws-sdk/client-s3": "^3.1098.0",
 		"@aws-sdk/s3-presigned-post": "^3.1098.0",
 		"@aws-sdk/s3-request-presigner": "^3.1098.0",
 		"@elysiajs/cors": "^1.4.2",
 		"@elysiajs/openapi": "^1.4.15",
-		"@prisma/adapter-pg": "^7.9.1",
-		"@prisma/client": "^7.9.1",
+		"@prisma/adapter-pg": "^7.10.1",
+		"@prisma/client": "^7.10.1",
 		"barrelsby": "^2.8.1",
 		"bcryptjs": "^3.0.3",
 		"dotenv": "^17.4.2",
@@ -121,6 +121,8 @@
 		"xss": "^1.0.15"
 	},
 	"overrides": {
-		"@aws-sdk/client-s3": "^3.1009.0"
+		"@aws-sdk/client-s3": "^3.1009.0",
+		"effect": "3.22.1",
+		"minimatch@>=9.0.0 <10": "9.0.9"
 	}
 }

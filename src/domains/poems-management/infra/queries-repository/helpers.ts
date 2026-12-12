@@ -1,5 +1,54 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { isBannedUser } from '@SharedKernel/policies/BannedUserVisibility';
+import {
+	isBannedUser,
+	publicUserRelationFilter,
+} from '@SharedKernel/policies/BannedUserVisibility';
+
+export function visibleSavedPoemWhere(
+	requesterId: number,
+	includeOwned = false,
+) {
+	const visiblePoemBranches = [
+		{ visibility: 'public' as const, author: publicUserRelationFilter },
+		{
+			visibility: 'friends' as const,
+			author: {
+				AND: [
+					publicUserRelationFilter,
+					{
+						OR: [
+							{ friendshipsFrom: { some: { userBId: requesterId } } },
+							{ friendshipsTo: { some: { userAId: requesterId } } },
+						],
+					},
+					{ blockedUsers: { none: { blockedId: requesterId } } },
+					{ blockedBy: { none: { blockerId: requesterId } } },
+				],
+			},
+		},
+	];
+
+	if (includeOwned) {
+		return {
+			deletedAt: null,
+			OR: [
+				{ authorId: requesterId },
+				{
+					status: 'published' as const,
+					moderationStatus: 'approved' as const,
+					OR: visiblePoemBranches,
+				},
+			],
+		};
+	}
+
+	return {
+		deletedAt: null,
+		status: 'published' as const,
+		moderationStatus: 'approved' as const,
+		OR: visiblePoemBranches,
+	};
+}
 
 function getFriendIdsFromRelations(user: {
 	friendshipsFrom?: { userBId: number }[] | null;

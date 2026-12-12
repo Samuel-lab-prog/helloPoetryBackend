@@ -47,7 +47,6 @@ export const LoggerPlugin = new Elysia()
 					},
 					auth: {
 						isAuthenticated: auth.clientId > 0,
-						userId: auth.clientId > 0 ? auth.clientId : 'guest',
 						role: auth.clientId > 0 ? auth.clientRole : 'guest',
 					},
 					timings: {

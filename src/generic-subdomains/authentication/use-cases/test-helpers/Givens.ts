@@ -64,6 +64,7 @@ export function givenTokenValid(
 		clientId: DEFAULT_CLIENT_ID,
 		role: DEFAULT_CLIENT_ROLE,
 		tokenType: 'access',
+		sessionId: '00000000-0000-4000-8000-000000000001',
 		...overrides,
 	});
 }

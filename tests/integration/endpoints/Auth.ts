@@ -1,9 +1,9 @@
 import type { AppError } from '@AppError';
 import {
-	API_INSTANCE,
 	API_PREFIX,
 	jsonRequest,
 } from '@GenericSubdomains/utils/testing/utils';
+import { API_INSTANCE } from '@GenericSubdomains/utils/testing/integration';
 import type { UserRole, UserStatus } from '@SharedKernel/Enums.ts';
 
 export type AuthUser = {
