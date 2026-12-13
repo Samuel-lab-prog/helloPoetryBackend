@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '@Prisma/PrismaClient';
+import { clearDatabase } from '@ClearDatabase';
 import {
 	assertDatabaseSafety,
 	parseDatabaseIdentity,
@@ -57,6 +58,9 @@ const accounts = [
 ] as const;
 
 try {
+	// Backend integration tests run before browser E2E in the same disposable
+	// database. Reset their fixtures so browser scenarios start from known data.
+	await clearDatabase();
 	for (const account of accounts) {
 		await prisma.user.upsert({
 			where: { email: account.email },

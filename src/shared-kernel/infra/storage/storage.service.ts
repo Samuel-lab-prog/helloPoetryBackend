@@ -61,18 +61,23 @@ const defaultPublicBaseUrl =
 const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
 const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
 const sessionToken = process.env.AWS_SESSION_TOKEN;
+const endpoint = process.env.S3_ENDPOINT;
 
 const s3Client =
 	accessKeyId && secretAccessKey
 		? new S3Client({
 				region,
+				...(endpoint ? { endpoint, forcePathStyle: true } : {}),
 				credentials: {
 					accessKeyId,
 					secretAccessKey,
 					sessionToken,
 				},
 			})
-		: new S3Client({ region });
+		: new S3Client({
+				region,
+				...(endpoint ? { endpoint, forcePathStyle: true } : {}),
+			});
 
 export const storageService: StorageService = {
 	validateImageContentType(contentType: string): boolean {
