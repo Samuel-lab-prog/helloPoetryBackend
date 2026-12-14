@@ -6,6 +6,7 @@ const originalEnvironment = {
 	AWS_REGION: process.env.AWS_REGION,
 	AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
 	AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY,
+	AWS_SESSION_TOKEN: process.env.AWS_SESSION_TOKEN,
 };
 
 process.env.S3_ENDPOINT = 'https://account-id.r2.cloudflarestorage.com';
@@ -13,6 +14,7 @@ process.env.S3_BUCKET_NAME = 'hello-poetry-test';
 process.env.AWS_REGION = 'auto';
 process.env.AWS_ACCESS_KEY_ID = 'test-access-key';
 process.env.AWS_SECRET_ACCESS_KEY = 'test-secret-key';
+process.env.AWS_SESSION_TOKEN = 'test-session-token';
 
 const { storageService } = await import('./storage.service');
 
@@ -43,6 +45,7 @@ describe('storageService S3-compatible uploads', () => {
 				key.toLowerCase().includes('checksum'),
 			),
 		).toBe(false);
+		expect(url.searchParams.has('X-Amz-Security-Token')).toBe(false);
 		expect(result.fields).toEqual({});
 		expect(result.uploadUrl).toContain('X-Amz-Signature=');
 	});
@@ -66,6 +69,7 @@ describe('storageService S3-compatible uploads', () => {
 				key.toLowerCase().includes('checksum'),
 			),
 		).toBe(false);
+		expect(url.searchParams.has('X-Amz-Security-Token')).toBe(false);
 		expect(result.fields).toEqual({});
 	});
 

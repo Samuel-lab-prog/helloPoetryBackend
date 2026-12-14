@@ -64,6 +64,7 @@ const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
 const sessionToken = process.env.AWS_SESSION_TOKEN;
 const endpoint = process.env.S3_ENDPOINT;
 const usesS3CompatibleEndpoint = Boolean(endpoint);
+const isCloudflareR2 = endpoint?.includes('.r2.cloudflarestorage.com') ?? false;
 
 const s3Client =
 	accessKeyId && secretAccessKey
@@ -76,7 +77,7 @@ const s3Client =
 				credentials: {
 					accessKeyId,
 					secretAccessKey,
-					sessionToken,
+					...(sessionToken && !isCloudflareR2 ? { sessionToken } : {}),
 				},
 			})
 		: new S3Client({

@@ -60,6 +60,8 @@ Git, tickets, shell history or release records.
   `AWS_REGION=auto`; the application uses a presigned `PUT` URL with the
   requested content type and exact content length when `S3_ENDPOINT` is set.
   It does not request automatic SDK checksums for S3-compatible endpoints.
+  For R2, configure its access key ID and secret without `AWS_SESSION_TOKEN`;
+  the application omits session tokens from R2 signatures.
   Configure bucket CORS for the frontend origin and `PUT`, `GET`, and `HEAD`.
   AWS S3 without `S3_ENDPOINT` continues to use presigned form `POST` uploads
   with a content-length range condition.
