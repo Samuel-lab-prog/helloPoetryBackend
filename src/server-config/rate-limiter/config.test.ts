@@ -110,6 +110,32 @@ describe('UNIT - Server Config', () => {
 			expect(RATE_LIMIT_SETTINGS.skip(apiRequest)).toBe(false);
 		});
 
+		it('applies the auth limit only to auth operations and account creation', async () => {
+			const { AUTH_RATE_LIMIT_SETTINGS } = await loadRateLimiterConfig({
+				nodeEnv: 'production',
+			});
+			const request = (method: string, path: string) =>
+				new Request(`http://localhost${path}`, { method });
+
+			expect(
+				AUTH_RATE_LIMIT_SETTINGS.skip(request('POST', '/api/v1/auth/login')),
+			).toBe(false);
+			expect(
+				AUTH_RATE_LIMIT_SETTINGS.skip(request('POST', '/api/v1/auth/refresh')),
+			).toBe(false);
+			expect(
+				AUTH_RATE_LIMIT_SETTINGS.skip(request('POST', '/api/v1/users/')),
+			).toBe(false);
+			expect(
+				AUTH_RATE_LIMIT_SETTINGS.skip(
+					request('GET', '/api/v1/users/check-nickname'),
+				),
+			).toBe(true);
+			expect(
+				AUTH_RATE_LIMIT_SETTINGS.skip(request('GET', '/api/v1/auth/csrf')),
+			).toBe(true);
+		});
+
 		it('Returns JSON error responses when configured', async () => {
 			const { RATE_LIMIT_SETTINGS } = await loadRateLimiterConfig({
 				variables: { RATE_LIMIT_ERROR_JSON: true },

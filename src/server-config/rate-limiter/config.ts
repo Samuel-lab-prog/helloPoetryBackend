@@ -66,6 +66,22 @@ function skipRateLimit(request: Request): boolean {
 	return RATE_LIMIT_SKIP_PATHS.some((path) => pathname.startsWith(path));
 }
 
+/** Returns true unless the request targets an authentication operation. */
+const AUTH_RATE_LIMITED_ROUTES = new Set([
+	'POST /api/v1/auth/login',
+	'POST /api/v1/auth/refresh',
+	'POST /api/v1/auth/logout',
+	'POST /api/v1/users',
+]);
+
+function skipAuthRateLimit(request: Request): boolean {
+	if (skipRateLimit(request)) return true;
+
+	const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
+	const route = `${request.method.toUpperCase()} ${pathname}`;
+	return !AUTH_RATE_LIMITED_ROUTES.has(route);
+}
+
 /** Global rate limit settings. */
 export const RATE_LIMIT_SETTINGS = {
 	max: RATE_LIMIT_MAX,
@@ -87,5 +103,5 @@ export const AUTH_RATE_LIMIT_SETTINGS = {
 	contextSize: RATE_LIMIT_CONTEXT_SIZE,
 	generator: getRateLimitKey,
 	errorResponse: buildRateLimitErrorResponse(),
-	skip: (request: Request) => skipRateLimit(request),
+	skip: (request: Request) => skipAuthRateLimit(request),
 } satisfies RateLimitSettings;

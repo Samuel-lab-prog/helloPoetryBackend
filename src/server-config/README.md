@@ -77,8 +77,10 @@ validated as general startup requirements. See
   cross-site requests and logs a warning; production cross-site cookie
   configuration is validated separately.
 - Rate limits default to global 1000 requests/15 minutes and auth 20/15 minutes.
-  `TRUST_PROXY` defaults false; forwarded client IPs are trusted only through
-  the configured proxy allowlist in rate-limit configuration.
+  The auth-specific limit applies to login, refresh, logout, and account
+  creation; routine reads such as nickname availability use only the global
+  limit. `TRUST_PROXY` defaults false; forwarded client IPs are trusted only
+  through the configured proxy allowlist in rate-limit configuration.
 - Upload size/MIME and CDN URL constraints are applied by the upload/storage and
   validators; actual S3 account policy is external and cannot be verified from
   source.
