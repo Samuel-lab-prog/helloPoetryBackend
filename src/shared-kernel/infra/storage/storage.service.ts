@@ -1,5 +1,6 @@
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
-import { S3Client } from '@aws-sdk/client-s3';
 import { InternalServerError } from '@DomainError';
 import { log } from '@GenericSubdomains/utils/logging/logger';
 import type { StorageService } from '@SharedKernel/ports/Storage';
@@ -62,6 +63,7 @@ const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
 const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
 const sessionToken = process.env.AWS_SESSION_TOKEN;
 const endpoint = process.env.S3_ENDPOINT;
+const usesS3CompatibleEndpoint = Boolean(endpoint);
 
 const s3Client =
 	accessKeyId && secretAccessKey
@@ -90,7 +92,7 @@ export const storageService: StorageService = {
 	async generateAvatarUploadUrl(
 		userId: string,
 		contentType?: string,
-		_contentLength?: number,
+		contentLength?: number,
 	) {
 		if (!bucketName)
 			throw new InternalServerError('S3 bucket name is not configured');
@@ -108,20 +110,38 @@ export const storageService: StorageService = {
 		let uploadUrl: string;
 		let fields: Record<string, string>;
 		try {
-			const presignedPost = await createPresignedPost(s3Client, {
-				Bucket: bucketName,
-				Key: objectKey,
-				Expires: signedUrlExpiresInSeconds,
-				Fields: {
-					'Content-Type': resolvedContentType ?? 'image/jpeg',
-				},
-				Conditions: [
-					['content-length-range', 1, maxAvatarUploadBytes],
-					['eq', '$Content-Type', resolvedContentType ?? 'image/jpeg'],
-				],
-			});
-			uploadUrl = presignedPost.url;
-			fields = presignedPost.fields;
+			if (usesS3CompatibleEndpoint) {
+				assertUploadLength(contentLength, maxAvatarUploadBytes, 'avatar');
+				uploadUrl = await getSignedUrl(
+					s3Client,
+					new PutObjectCommand({
+						Bucket: bucketName,
+						Key: objectKey,
+						ContentType: resolvedContentType ?? 'image/jpeg',
+						ContentLength: contentLength,
+					}),
+					{
+						expiresIn: signedUrlExpiresInSeconds,
+						signableHeaders: new Set(['content-type']),
+					},
+				);
+				fields = {};
+			} else {
+				const presignedPost = await createPresignedPost(s3Client, {
+					Bucket: bucketName,
+					Key: objectKey,
+					Expires: signedUrlExpiresInSeconds,
+					Fields: {
+						'Content-Type': resolvedContentType ?? 'image/jpeg',
+					},
+					Conditions: [
+						['content-length-range', 1, maxAvatarUploadBytes],
+						['eq', '$Content-Type', resolvedContentType ?? 'image/jpeg'],
+					],
+				});
+				uploadUrl = presignedPost.url;
+				fields = presignedPost.fields;
+			}
 		} catch (error) {
 			log.error(
 				{
@@ -131,7 +151,7 @@ export const storageService: StorageService = {
 					objectKey,
 					hasAccessKey: !!accessKeyId,
 				},
-				'Failed to generate S3 presigned POST',
+				'Failed to generate avatar upload URL',
 			);
 			throw new InternalServerError('Failed to generate avatar upload URL');
 		}
@@ -145,7 +165,7 @@ export const storageService: StorageService = {
 	async generatePoemAudioUploadUrl(
 		poemId: string,
 		contentType?: string,
-		_contentLength?: number,
+		contentLength?: number,
 	) {
 		if (!bucketName)
 			throw new InternalServerError('S3 bucket name is not configured');
@@ -164,20 +184,38 @@ export const storageService: StorageService = {
 		let uploadUrl: string;
 		let fields: Record<string, string>;
 		try {
-			const presignedPost = await createPresignedPost(s3Client, {
-				Bucket: bucketName,
-				Key: objectKey,
-				Expires: signedUrlExpiresInSeconds,
-				Fields: {
-					'Content-Type': resolvedContentType ?? 'audio/mpeg',
-				},
-				Conditions: [
-					['content-length-range', 1, maxPoemAudioUploadBytes],
-					['eq', '$Content-Type', resolvedContentType ?? 'audio/mpeg'],
-				],
-			});
-			uploadUrl = presignedPost.url;
-			fields = presignedPost.fields;
+			if (usesS3CompatibleEndpoint) {
+				assertUploadLength(contentLength, maxPoemAudioUploadBytes, 'audio');
+				uploadUrl = await getSignedUrl(
+					s3Client,
+					new PutObjectCommand({
+						Bucket: bucketName,
+						Key: objectKey,
+						ContentType: resolvedContentType ?? 'audio/mpeg',
+						ContentLength: contentLength,
+					}),
+					{
+						expiresIn: signedUrlExpiresInSeconds,
+						signableHeaders: new Set(['content-type']),
+					},
+				);
+				fields = {};
+			} else {
+				const presignedPost = await createPresignedPost(s3Client, {
+					Bucket: bucketName,
+					Key: objectKey,
+					Expires: signedUrlExpiresInSeconds,
+					Fields: {
+						'Content-Type': resolvedContentType ?? 'audio/mpeg',
+					},
+					Conditions: [
+						['content-length-range', 1, maxPoemAudioUploadBytes],
+						['eq', '$Content-Type', resolvedContentType ?? 'audio/mpeg'],
+					],
+				});
+				uploadUrl = presignedPost.url;
+				fields = presignedPost.fields;
+			}
 		} catch (error) {
 			log.error(
 				{
@@ -187,7 +225,7 @@ export const storageService: StorageService = {
 					objectKey,
 					hasAccessKey: !!accessKeyId,
 				},
-				'Failed to generate S3 presigned POST',
+				'Failed to generate audio upload URL',
 			);
 			throw new InternalServerError('Failed to generate audio upload URL');
 		}
@@ -199,3 +237,20 @@ export const storageService: StorageService = {
 		};
 	},
 };
+
+function assertUploadLength(
+	contentLength: number | undefined,
+	maximum: number,
+	fileKind: 'avatar' | 'audio',
+): asserts contentLength is number {
+	if (
+		contentLength === undefined ||
+		!Number.isInteger(contentLength) ||
+		contentLength <= 0 ||
+		contentLength > maximum
+	) {
+		throw new InternalServerError(
+			`A valid content length within the ${fileKind} upload limit is required`,
+		);
+	}
+}
