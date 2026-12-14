@@ -49,12 +49,15 @@ resolved client IP; the bootstrap route also requires `BOOTSTRAP_SECRET`.
 association; an empty list now rejects such associations in production while
 development/test behavior remains unchanged.
 
-Logout does not revoke copied JWTs and refresh-token reuse is not persisted or
-detected. This is a confirmed release security limitation (see
-[authentication flow](./flows.md#authentication-and-browser-requests)); a
-server-side revocation/rotation design is not present. No production replica
-topology, proxy header behavior, CDN/bucket access policy or secret delivery was
-available for verification.
+Login creates a persistent session and refresh rotates its stored token hash
+atomically. Authenticated requests check the active session, so logout revokes
+that device's session and copied access tokens are rejected on their next API
+request. The browser coordinates concurrent refreshes with a Web Lock when
+available. Other device sessions are not revoked by logout. See the
+[authentication flow](./flows.md#authentication-and-browser-requests) and
+[security behavior](./security.md#sessions). No production replica topology,
+proxy header behavior, CDN/bucket access policy or secret delivery was available
+for verification.
 
 No health-check/deployment workflow or rollback instructions were found in this
 repository. `/docs` serves OpenAPI when the normal server composition enables

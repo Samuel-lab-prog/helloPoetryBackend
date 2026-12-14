@@ -46,9 +46,12 @@ only `@chakra-ui/cli@3.30.0`; the application and Orval use patched Zod 4. The
 current Chakra CLI release still declares Zod 3, for which no patched 3.x
 release is available. Forcing Zod 4 across that declared major range was not
 considered a compatible fix. The CLI schemas validate local CLI inputs and are
-not bundled into the frontend production artifact. This residual requires
-explicit risk acceptance by the project owner or an upstream CLI release that
-supports patched Zod; no acceptance is implied here.
+not bundled into the frontend production artifact. The project owner accepted
+this residual temporarily on 2026-12-13, with mandatory review by 2027-01-12.
+The decision is limited to developer, type-generation and CI environments and is
+not a claim that the vulnerable package is safe. Required controls and the
+recorded decision are in
+[`release/zod-risk-acceptance.md`](./release/zod-risk-acceptance.md).
 
 Audit references:
 [Effect GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw),

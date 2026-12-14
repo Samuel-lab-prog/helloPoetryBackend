@@ -95,10 +95,14 @@ role/status policies and signed upload flows. These are implementation
 mechanisms, not evidence of a completed security review or production
 configuration.
 
-Logout expires the browser's access, refresh and CSRF cookies. It does not
-revoke a copied JWT server-side. Multi-instance lockout persistence, token
-revocation, deployment proxy topology, bucket policy, monitoring and operational
-secret rotation are not established by this repository configuration.
+Logout expires the browser's access, refresh and CSRF cookies and revokes the
+current persistent session. Authenticated requests consult that session, so
+copied access tokens for the logged-out device are rejected on their next API
+request. Refresh tokens are stored as hashes and rotated conditionally; see
+[`backend/docs/security.md`](../../docs/security.md#sessions). Other-device
+sessions are unaffected. Multi-instance lockout persistence, deployment proxy
+topology, bucket policy, monitoring and operational secret rotation are not
+established by this repository configuration.
 
 ## Safe local configuration
 
