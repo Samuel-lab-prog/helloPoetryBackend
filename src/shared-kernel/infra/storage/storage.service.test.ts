@@ -38,6 +38,11 @@ describe('storageService S3-compatible uploads', () => {
 		expect(url.searchParams.get('X-Amz-SignedHeaders')).toContain(
 			'content-type',
 		);
+		expect(
+			[...url.searchParams.keys()].some((key) =>
+				key.toLowerCase().includes('checksum'),
+			),
+		).toBe(false);
 		expect(result.fields).toEqual({});
 		expect(result.uploadUrl).toContain('X-Amz-Signature=');
 	});
@@ -56,6 +61,11 @@ describe('storageService S3-compatible uploads', () => {
 		expect(url.searchParams.get('X-Amz-SignedHeaders')).toContain(
 			'content-type',
 		);
+		expect(
+			[...url.searchParams.keys()].some((key) =>
+				key.toLowerCase().includes('checksum'),
+			),
+		).toBe(false);
 		expect(result.fields).toEqual({});
 	});
 

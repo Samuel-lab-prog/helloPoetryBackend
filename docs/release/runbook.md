@@ -59,6 +59,7 @@ Git, tickets, shell history or release records.
   intentionally S3-compatible non-AWS endpoint. For Cloudflare R2, set
   `AWS_REGION=auto`; the application uses a presigned `PUT` URL with the
   requested content type and exact content length when `S3_ENDPOINT` is set.
+  It does not request automatic SDK checksums for S3-compatible endpoints.
   Configure bucket CORS for the frontend origin and `PUT`, `GET`, and `HEAD`.
   AWS S3 without `S3_ENDPOINT` continues to use presigned form `POST` uploads
   with a content-length range condition.

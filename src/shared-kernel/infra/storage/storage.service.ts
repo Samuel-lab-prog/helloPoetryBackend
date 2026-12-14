@@ -70,6 +70,9 @@ const s3Client =
 		? new S3Client({
 				region,
 				...(endpoint ? { endpoint, forcePathStyle: true } : {}),
+				...(endpoint
+					? { requestChecksumCalculation: 'WHEN_REQUIRED' as const }
+					: {}),
 				credentials: {
 					accessKeyId,
 					secretAccessKey,
@@ -79,6 +82,9 @@ const s3Client =
 		: new S3Client({
 				region,
 				...(endpoint ? { endpoint, forcePathStyle: true } : {}),
+				...(endpoint
+					? { requestChecksumCalculation: 'WHEN_REQUIRED' as const }
+					: {}),
 			});
 
 export const storageService: StorageService = {
