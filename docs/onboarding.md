@@ -33,8 +33,9 @@ configuration is described in
 [server-config security notes](../src/server-config/README.md). Do not copy
 production credentials into local files.
 
-The repository does not include a committed `.env.example`. `validateEnv.ts`
-lists all recognized variables and determines which are required for the
+The repository includes a safe `.env.example` template for deployment. Replace every placeholder
+and inject secrets through the deployment secret manager; do not use the example values as-is.
+`validateEnv.ts` lists all recognized variables and determines which are required for the
 selected `NODE_ENV`. `bun run check:env:dev` also checks that `.env.development`
 and `.env.test` point to different database identities; it does not provision a
 database.
