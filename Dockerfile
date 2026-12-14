@@ -24,6 +24,9 @@ COPY package.json bun.lock ./
 RUN bun install --production --frozen-lockfile
 
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/prisma.config.ts ./prisma.config.ts
+COPY --from=build /app/src/server-config/utils/loadEnv.ts ./src/server-config/utils/loadEnv.ts
+COPY --from=build /app/src/server-config/utils/databaseSafety.ts ./src/server-config/utils/databaseSafety.ts
 COPY --from=build /app/src/generic-subdomains/persistance/prisma ./src/generic-subdomains/persistance/prisma
 
 EXPOSE 5000

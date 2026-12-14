@@ -20,12 +20,15 @@ environment variables separately; never commit secrets.
 
 `Dockerfile` uses a Bun build stage, installs from the lockfile, generates the
 Prisma client and bundles the API. The runtime stage installs production
-dependencies and copies the bundle plus Prisma schema/migrations. It requires
-`DATABASE_URL`. **The container entry command runs `prisma migrate deploy`
-before starting the server.** Consequently, starting/restarting a
-production-configured container can apply pending migrations. Confirm target,
-compatibility and release sequencing before use; this guide does not prescribe
-an unverified production process.
+dependencies and copies the bundle, Prisma config and its environment-safety
+helpers, plus Prisma schema/migrations. The config file is required because
+Prisma 7 reads `datasource.url` from `prisma.config.ts` for `migrate deploy`;
+the schema intentionally omits the URL. It requires `DATABASE_URL`. **The
+container entry command runs `prisma migrate deploy` before starting the
+server.** Consequently, starting/restarting a production-configured container
+can apply pending migrations. Confirm target, compatibility and release
+sequencing before use; this guide does not prescribe an unverified production
+process.
 
 Available local wrappers are `bun run docker:build`, `bun run docker:run` (reads
 `.env.production`), `bun run docker:up`, and `bun run compose`. The runtime
