@@ -73,6 +73,6 @@ reset/drop/migrate-prod commands as routine checks.
 ## Current evidence and limitations
 
 Test existence is not a guarantee of current passing status. Check the latest
-command output before relying on a result. CI workflows/branch-protection
-configuration are not present in this checkout, so the local scripts are the
-verifiable source for available gates.
+command output before relying on a result. The workflow in
+`.github/workflows/ci.yml` runs environment checks, static checks, unit tests
+and a build. Branch-protection settings are unverified.

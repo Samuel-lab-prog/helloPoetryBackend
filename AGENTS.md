@@ -41,6 +41,6 @@ contents. `.env.test` may be absent and must not be presumed to exist.
 
 ## Scope of CI claims
 
-The checkout contains local validation scripts but no discoverable CI workflow
-definition. Do not claim a check blocks merges unless the configured
-CI/branch-protection settings are independently verified.
+The checkout contains a CI workflow at .github/workflows/ci.yml and local
+validation scripts. Do not claim a check blocks merges unless the configured
+branch-protection settings are independently verified.

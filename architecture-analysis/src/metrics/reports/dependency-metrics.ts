@@ -7,8 +7,6 @@ import { ADR, withAdr } from '../adr-labels';
 const IGNORED_MODULES = [
 	'node_modules/',
 	'internal/',
-	'/index.ts',
-	'/Index.ts',
 	'src/persistance/',
 	'src/generic-subdomains/persistance/',
 	'src/generic-subdomains/utils/prisma',
@@ -27,7 +25,10 @@ function startsWithAny(path: string, prefixes: string[]): boolean {
 }
 
 function isIgnored(modulePath: string): boolean {
-	return startsWithAny(modulePath, IGNORED_MODULES);
+	return (
+		startsWithAny(modulePath, IGNORED_MODULES) ||
+		/\/(?:index|Index)\.ts$/.test(modulePath)
+	);
 }
 
 function isFanInException(modulePath: string): boolean {

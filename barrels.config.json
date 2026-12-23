@@ -35,7 +35,7 @@
 	],
 	"delete": true,
 	"location": "top",
-	"name": "index",
+	"name": "Index",
 	"singleQuotes": true,
 	"structure": "flat",
 	"exclude": [".*\\.test\\.ts$", ".*\\Index\\.ts$"]

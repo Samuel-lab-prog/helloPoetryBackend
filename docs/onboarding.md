@@ -19,10 +19,10 @@ bun install
 
 ## Environment
 
-`src/server-config/utils/loadEnv.ts` loads `.env.${NODE_ENV}` first, then
-`.env`. If `NODE_ENV` is unset, `BUN_ENV` is used, then `BUN_TEST` selects
-`test`, otherwise the default is `development`. Start and database scripts
-generally set `NODE_ENV` explicitly.
+`src/server-config/utils/loadEnv.ts` loads the first existing file from
+`.env.${NODE_ENV}` and `.env`. If `NODE_ENV` is unset, `BUN_ENV` is used, then
+`BUN_TEST` selects `test`, otherwise the default is `development`. Start and
+database scripts generally set `NODE_ENV` explicitly.
 
 Create a local `.env.development` (not committed) containing the values needed
 by your environment. `DATABASE_URL` is required and its database/schema must
@@ -33,12 +33,12 @@ configuration is described in
 [server-config security notes](../src/server-config/README.md). Do not copy
 production credentials into local files.
 
-The repository includes a safe `.env.example` template for deployment. Replace every placeholder
-and inject secrets through the deployment secret manager; do not use the example values as-is.
-`validateEnv.ts` lists all recognized variables and determines which are required for the
-selected `NODE_ENV`. `bun run check:env:dev` also checks that `.env.development`
-and `.env.test` point to different database identities; it does not provision a
-database.
+The repository includes a safe `.env.example` template for deployment. Replace
+every placeholder and inject secrets through the deployment secret manager; do
+not use the example values as-is. `validateEnv.ts` lists all recognized
+variables and determines which are required for the selected `NODE_ENV`.
+`bun run check:env:dev` also checks that `.env.development` and `.env.test`
+point to different database identities; it does not provision a database.
 
 ## Start the development server
 

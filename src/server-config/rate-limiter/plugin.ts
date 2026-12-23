@@ -129,7 +129,7 @@ export function createRateLimitPlugin(options: RateLimitSettings) {
 	const countedRequests = new WeakSet<Request>();
 
 	return new Elysia()
-		.onBeforeHandle({ as: 'global' }, async (context) => {
+		.onBeforeHandle({ as: 'global' }, (context) => {
 			const result = recordRequest(
 				options,
 				store,
@@ -150,7 +150,7 @@ export function createRateLimitPlugin(options: RateLimitSettings) {
 				options.headers,
 			);
 		})
-		.onError({ as: 'global' }, async (context) => {
+		.onError({ as: 'global' }, (context) => {
 			if (context.code === 'NOT_FOUND' || context.set.status === 404) {
 				if (countedRequests.has(context.request)) return;
 

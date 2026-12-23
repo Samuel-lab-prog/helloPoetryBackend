@@ -1,6 +1,6 @@
 {
 	"name": "hellopoetryback",
-	"main": "Server.ts",
+	"main": "src/Server.ts",
 	"type": "module",
 	"private": true,
 	"devDependencies": {
@@ -57,7 +57,7 @@
 		"metrics:cloc": "cloc src --by-file --exclude-dir=node_modules,dist,build,coverage,prisma --json --out cloc.json --quiet",
 		"metrics:depcruise": "depcruise src --exclude \"node_modules|dist|coverage|src/generic-subdomains/persistance/prisma/generated\" --output-type json --output-to depcruise.json",
 		"metrics:analysis": "bun architecture-analysis/src/main.ts",
-		"test:architecture": "bun test architecture-analysis/src/metrics/rules architecture-analysis/src/utils/ArchitectureFindings.test.ts architecture-analysis/src/utils/ArchitectureInputs.test.ts",
+		"test:architecture": "bun test architecture-analysis/src/metrics/rules architecture-analysis/src/metrics/reports architecture-analysis/src/utils",
 		"check:architecture": "bun scripts/check-architecture.ts",
 		"metrics": "bun run metrics:cloc && bun run metrics:depcruise && bun run metrics:analysis",
 		"check:static": "bun run lint && bun run format && bun run check:architecture && bun run typecheck",
@@ -91,11 +91,10 @@
 		"create-admin": "bun run admin:create",
 		"create-adminprod": "bun run admin:create:prod",
 		"create:domain": "bun scripts/domain-generator/cli.ts",
-		"create:project-template": "bun scripts/project-template/cli.ts",
 		"docker:build": "docker build -t api .",
 		"docker:run": "docker run --env-file .env.production -p 5000:5000 api",
 		"docker:up": "bun run docker:build && bun run docker:run",
-		"compose": "docker-compose up --build"
+		"compose": "docker compose -f docker-compose.e2e.yml up --build"
 	},
 	"dependencies": {
 		"prisma": "^7.10.1",
@@ -111,7 +110,6 @@
 		"bcryptjs": "^3.0.3",
 		"dotenv": "^17.4.2",
 		"elysia": "^1.4.29",
-		"elysia-rate-limit": "^5.1.0",
 		"jsonwebtoken": "^9.0.3",
 		"kleur": "^4.1.5",
 		"pino": "^10.3.1",
@@ -121,7 +119,6 @@
 		"xss": "^1.0.15"
 	},
 	"overrides": {
-		"@aws-sdk/client-s3": "^3.1009.0",
 		"effect": "3.22.1",
 		"minimatch@>=9.0.0 <10": "9.0.9"
 	}
