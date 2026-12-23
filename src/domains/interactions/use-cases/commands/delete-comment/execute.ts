@@ -1,4 +1,5 @@
-﻿import type {
+import { UnknownError } from '@DomainError';
+import type {
 	CommandsRepository,
 	DeleteCommentParams,
 } from '../../../ports/commands';
@@ -7,7 +8,7 @@ import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { CommentStatus } from '@Domains/interactions/ports/models';
 
-export interface DeleteCommentDependencies {
+interface DeleteCommentDependencies {
 	commandsRepository: CommandsRepository;
 	queriesRepository: QueriesRepository;
 	usersContract: UsersPublicContract;
@@ -42,6 +43,10 @@ export function deleteCommentFactory({
 			deletedBy = 'deletedByAuthor';
 		}
 
-		await commandsRepository.deletePoemComment({ commentId, deletedBy });
+		const result = await commandsRepository.deletePoemComment({
+			commentId,
+			deletedBy,
+		});
+		if (!result.ok) throw new UnknownError('Failed to save interaction');
 	};
 }

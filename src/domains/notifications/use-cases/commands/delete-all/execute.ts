@@ -4,7 +4,7 @@ import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import { UnknownError } from '@DomainError';
 
-export interface DeleteAllNotificationsDependencies {
+interface DeleteAllNotificationsDependencies {
 	commandsRepository: CommandsRepository;
 	usersContract: UsersPublicContract;
 }

@@ -12,6 +12,7 @@ import {
 
 import { setupHttpUsers } from 'tests/integration/TestsSetups.ts';
 import { prisma } from '@Prisma/PrismaClient';
+import { commandsRepository } from '@Domains/friends-management/infra/commands-repository/repository';
 
 let user1: AuthUser;
 let user2: AuthUser;
@@ -28,6 +29,21 @@ beforeEach(async () => {
 });
 
 describe('INTEGRATION - Friends Management', () => {
+	it('leaves no pending request when blocking races with sending', async () => {
+		const results = await Promise.all([
+			commandsRepository.createFriendRequest(user1.id, user2.id),
+			commandsRepository.blockUser(user2.id, user1.id),
+		]);
+		expect(results[1]?.ok).toBe(true);
+		expect(
+			await prisma.friendshipRequest.count({
+				where: { requesterId: user1.id, addresseeId: user2.id },
+			}),
+		).toBe(0);
+		expect(
+			await commandsRepository.createFriendRequest(user1.id, user2.id),
+		).toMatchObject({ ok: false, code: 'CONFLICT' });
+	});
 	it('When simultaneous friend requests occur, at least one should succeed', async () => {
 		const req1 = await sendFriendRequest(user1.cookie, user2.id);
 		const req2 = await sendFriendRequest(user2.cookie, user1.id);

@@ -7,7 +7,7 @@ import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { Notification } from '@Domains/notifications/ports/models';
 
-export interface GetNotificationByIdDependencies {
+interface GetNotificationByIdDependencies {
 	queriesRepository: QueriesRepository;
 	usersContract: UsersPublicContract;
 }

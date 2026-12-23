@@ -139,11 +139,10 @@ test.describe.serial('E2E Auth (cookies)', () => {
 			{ baseURL, creds },
 		);
 
-		const storagePath = '.e2e-storage.json';
-		await contextA.storageState({ path: storagePath });
+		const storageState = await contextA.storageState();
 		await contextA.close();
 
-		const contextB = await browser.newContext({ storageState: storagePath });
+		const contextB = await browser.newContext({ storageState });
 		const pageB = await contextB.newPage();
 		await pageB.goto(baseURL);
 

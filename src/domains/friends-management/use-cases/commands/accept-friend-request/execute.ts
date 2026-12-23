@@ -1,4 +1,4 @@
-﻿import { ConflictError, NotFoundError } from '@DomainError';
+﻿import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 import type {
 	CommandsRepository,
 	AcceptFriendRequestParams,
@@ -76,10 +76,10 @@ export function acceptFriendRequestFactory({
 					throw new NotFoundError('Friend request not found');
 
 				default:
-					throw new Error(result.message);
+					throw new UnknownError('Failed to accept friend request');
 			}
 		}
-		eventBus.publish('NEW_FRIEND', {
+		await eventBus.publish('NEW_FRIEND', {
 			newFriendId: requesterId,
 			newFriendNickname: requesterInfo.nickname,
 			actorAvatarUrl: requesterInfo.avatarUrl ?? null,

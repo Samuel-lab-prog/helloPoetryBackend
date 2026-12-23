@@ -6,7 +6,7 @@ import { UnprocessableEntityError, UnauthorizedError } from '@DomainError';
 import type { AuthClient } from '../../../ports/models';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 
-export interface AuthenticateClientDependencies {
+interface AuthenticateClientDependencies {
 	tokenService: TokenService;
 	usersContract: UsersPublicContract;
 	sessionRepository: SessionRepository;

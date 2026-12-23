@@ -1,4 +1,5 @@
-﻿import type { AppError } from '@AppError';
+import { integrationRequest as jsonRequest } from '../request';
+import type { AppError } from '@AppError';
 import type {
 	AuthorPoem,
 	CreatePoem,
@@ -13,7 +14,6 @@ import type {
 import {
 	API_PREFIX,
 	handleResponse,
-	jsonRequest,
 } from '@GenericSubdomains/utils/testing/utils.ts';
 import { API_INSTANCE } from '@GenericSubdomains/utils/testing/integration';
 import { prisma } from '@Prisma/PrismaClient.ts';

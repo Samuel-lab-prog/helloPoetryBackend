@@ -1,4 +1,4 @@
-﻿import { ForbiddenError, NotFoundError } from '@DomainError';
+import { ForbiddenError, NotFoundError, UnknownError } from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import type { EventName } from '@SharedKernel/events/EventBus';
 import { describe, expect, it } from 'bun:test';
@@ -147,14 +147,13 @@ describe.concurrent('USE-CASE - Moderation - ModeratePoem', () => {
 	});
 
 	describe('Error propagation', () => {
-		it('should not swallow repository errors', async () => {
+		it('should map repository failures to a domain error', async () => {
 			const scenario = makeModerationPoemScenario().withPoem();
 
 			scenario.mocks.commandsRepository.updatePoemModerationStatus.mockResolvedValue(
 				{
 					ok: false,
 					data: null,
-					error: new Error('boom'),
 					code: 'UNKNOWN',
 				},
 			);
@@ -167,7 +166,7 @@ describe.concurrent('USE-CASE - Moderation - ModeratePoem', () => {
 						requesterId: 123,
 					},
 				}),
-				Error,
+				UnknownError,
 			);
 		});
 	});

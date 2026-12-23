@@ -7,7 +7,7 @@ import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import { NotFoundError } from '@DomainError';
 
-export interface MarkNotificationAsReadDependencies {
+interface MarkNotificationAsReadDependencies {
 	commandsRepository: CommandsRepository;
 	usersContract: UsersPublicContract;
 }

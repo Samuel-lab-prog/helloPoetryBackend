@@ -1,6 +1,6 @@
 ﻿import { appErrorSchema } from '@AppError';
 import { authPlugin } from '@GenericSubdomains/authentication/Composition';
-import { idSchema, NonNegativeIntegerSchema } from '@SharedKernel/Schemas';
+import { idSchema, paginationLimitSchema } from '@SharedKernel/Schemas';
 import { Elysia, t } from 'elysia';
 
 import { type NotificationsQueriesServices } from '../ports/queries';
@@ -28,7 +28,7 @@ export function createNotificationsQueriesRouter(
 				query: t.Partial(
 					t.Object({
 						onlyUnread: t.BooleanString(),
-						limit: NonNegativeIntegerSchema,
+						limit: paginationLimitSchema,
 						nextCursor: idSchema,
 					}),
 				),

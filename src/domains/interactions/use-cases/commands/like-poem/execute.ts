@@ -1,16 +1,16 @@
-﻿import type {
+import type {
 	CommandsRepository,
 	LikePoemParams,
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
-import { ConflictError } from '@DomainError';
+import { ConflictError, UnknownError } from '@DomainError';
 import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { PoemsPublicContract } from '@Domains/poems-management/public/Index';
 import type { FriendsPublicContract } from '@Domains/friends-management/public/Index';
 import type { EventBus } from '@SharedKernel/events/EventBus';
 
-export interface LikePoemDependencies {
+interface LikePoemDependencies {
 	commandsRepository: CommandsRepository;
 	queriesRepository: QueriesRepository;
 	friendsContract: FriendsPublicContract;
@@ -58,14 +58,16 @@ export function likePoemFactory({
 		});
 		if (alreadyLiked) throw new ConflictError('Poem already liked');
 
-		await commandsRepository.createPoemLike({
+		const result = await commandsRepository.createPoemLike({
 			userId,
 			poemId,
 		});
 
-		eventBus.publish('POEM_LIKED', {
+		if (!result.ok) throw new UnknownError('Failed to save interaction');
+
+		await eventBus.publish('POEM_LIKED', {
 			poemId,
-			userId,
+			userId: authorId,
 			likerId: userId,
 			likerNickname: userInfo.nickname,
 			actorAvatarUrl: userInfo.avatarUrl ?? null,

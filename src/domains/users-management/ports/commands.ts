@@ -69,3 +69,12 @@ export interface AdminBootstrapRepository extends AdminBootstrapOperations {
 		operation: (repository: AdminBootstrapOperations) => Promise<T>,
 	): Promise<T>;
 }
+
+export type BootstrapAdminParams = {
+	email: string;
+	password: string;
+	name: string;
+	nickname: string;
+	bio: string;
+	avatarUrl?: string | null;
+};

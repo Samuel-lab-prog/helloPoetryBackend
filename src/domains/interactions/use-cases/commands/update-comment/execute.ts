@@ -1,4 +1,5 @@
-﻿import type {
+import { UnknownError } from '@DomainError';
+import type {
 	CommandsRepository,
 	PatchCommentParams,
 } from '../../../ports/commands';
@@ -6,7 +7,7 @@ import type { QueriesRepository } from '../../../ports/queries';
 import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 
-export interface UpdateCommentDependencies {
+interface UpdateCommentDependencies {
 	commandsRepository: CommandsRepository;
 	queriesRepository: QueriesRepository;
 	usersContract: UsersPublicContract;
@@ -38,9 +39,10 @@ export function updateCommentFactory({
 			.minLength(1, 'Content must be at least 1 character long')
 			.maxLength(3000, 'Content must be at most 3000 characters long');
 
-		await commandsRepository.updateComment({
+		const result = await commandsRepository.updateComment({
 			commentId,
 			content,
 		});
+		if (!result.ok) throw new UnknownError('Failed to save interaction');
 	};
 }

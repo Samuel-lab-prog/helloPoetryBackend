@@ -10,7 +10,6 @@ import type { CommandResult } from '@SharedKernel/Types';
 type PrismaMappedError = {
 	code: 'CONFLICT' | 'NOT_FOUND' | 'VALIDATION' | 'UNKNOWN';
 	message: string;
-	error: PrismaClientKnownRequestError;
 };
 
 function extractField(error: PrismaClientKnownRequestError) {
@@ -31,34 +30,29 @@ function mapPrismaError(
 			return {
 				code: 'CONFLICT',
 				message: `Unique ${field} in ${modelName} constraint violated`,
-				error,
 			};
 
 		case 'P2003':
 			return {
 				code: 'CONFLICT',
 				message: `Foreign key constraint violated on field ${field} in ${modelName}`,
-				error,
 			};
 
 		case 'P2025':
 			return {
 				code: 'NOT_FOUND',
 				message: `The requested model (${modelName}) was not found`,
-				error,
 			};
 		case 'P2011':
 			return {
 				code: 'VALIDATION',
 				message: `Null constraint violation in ${modelName ?? 'model'}`,
-				error,
 			};
 
 		default:
 			return {
 				code: 'UNKNOWN',
-				message: `An unknown database error occurred: ${error.message}`,
-				error,
+				message: 'An unknown database error occurred',
 			};
 	}
 }
@@ -91,9 +85,7 @@ export async function withPrismaErrorHandling<T>(
 			return handlePrismaError(error);
 		}
 
-		throw new DatabaseUnknownError(
-			error instanceof Error ? error.message : 'Unknown error',
-		);
+		throw new DatabaseUnknownError('An unknown database error occurred');
 	}
 }
 
@@ -111,7 +103,6 @@ export async function withPrismaResult<T>(
 				ok: false,
 				data: null,
 				code: mapped.code,
-				error: mapped.error,
 				message: mapped.message,
 			};
 		}
@@ -120,7 +111,6 @@ export async function withPrismaResult<T>(
 			ok: false,
 			data: null,
 			code: 'UNKNOWN',
-			error: error instanceof Error ? error : undefined,
 			message: 'Unknown error',
 		};
 	}

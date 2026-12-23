@@ -3,7 +3,7 @@
 	DeleteFriendParams,
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
-import { ConflictError, NotFoundError } from '@DomainError';
+import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 import type { RemovedFriendRecord } from '../../../ports/models';
 
 interface Dependencies {
@@ -35,7 +35,18 @@ export function deleteFriendFactory({
 			addresseeId,
 		);
 
-		if (!result.ok) throw new Error(result.message);
+		if (!result.ok) {
+			switch (result.code) {
+				case 'NOT_FOUND':
+					throw new NotFoundError('Friendship not found');
+				case 'CONFLICT':
+					throw new ConflictError(
+						'Could not delete friendship due to a conflict',
+					);
+				default:
+					throw new UnknownError('Failed to delete friend');
+			}
+		}
 
 		return result.data!;
 	};

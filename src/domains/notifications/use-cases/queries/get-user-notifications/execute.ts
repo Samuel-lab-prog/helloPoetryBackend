@@ -7,12 +7,13 @@ import { validator } from '@SharedKernel/validators/Global';
 import { type UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { NotificationPage } from '@Domains/notifications/ports/models';
 
-export interface GetUserNotificationsDependencies {
+interface GetUserNotificationsDependencies {
 	queriesRepository: QueriesRepository;
 	usersContract: UsersPublicContract;
 }
 
 const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 200;
 const DEFAULT_ONLY_UNREAD = false;
 export function getUserNotificationsFactory({
 	queriesRepository,
@@ -36,7 +37,7 @@ export function getUserNotificationsFactory({
 			userId,
 			{
 				onlyUnread,
-				limit,
+				limit: Math.max(1, Math.min(MAX_LIMIT, Math.floor(limit))),
 				nextCursor,
 			},
 		);

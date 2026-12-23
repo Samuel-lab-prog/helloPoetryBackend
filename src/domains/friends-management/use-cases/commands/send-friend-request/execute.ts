@@ -8,7 +8,12 @@ import type {
 	FriendRequestRecord,
 	FriendshipRecord,
 } from '../../../ports/models';
-import { ConflictError, ForbiddenError, NotFoundError } from '@DomainError';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import type { EventBus } from '@SharedKernel/events/EventBus';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import { isBannedUser } from '@SharedKernel/policies/BannedUserVisibility';
@@ -83,10 +88,10 @@ export function sendFriendRequestFactory({
 					case 'NOT_FOUND':
 						throw new ConflictError('Friend request not found');
 					default:
-						throw new Error(accepted.message);
+						throw new UnknownError('Failed to accept friend request');
 				}
 			}
-			eventBus.publish('NEW_FRIEND', {
+			await eventBus.publish('NEW_FRIEND', {
 				newFriendId: addresseeId,
 				newFriendNickname: addresseeInfo.nickname,
 				actorAvatarUrl: addresseeInfo.avatarUrl ?? null,
@@ -106,11 +111,11 @@ export function sendFriendRequestFactory({
 				case 'CONFLICT':
 					throw new ConflictError('Friend request already sent');
 				default:
-					throw new Error(result.message);
+					throw new UnknownError('Failed to send friend request');
 			}
 		}
 
-		eventBus.publish('NEW_FRIEND_REQUEST', {
+		await eventBus.publish('NEW_FRIEND_REQUEST', {
 			requesterId,
 			recipientId: addresseeId,
 			requesterNickname: requesterInfo.nickname,

@@ -5,14 +5,7 @@ import type {
 } from '@SharedKernel/ports/Storage';
 import type { QueriesRepository } from '../../../ports/queries';
 import { canManagePoemAudio } from '../../policies/Policies';
-import type { UserMetaData } from '../../../ports/commands';
-
-export type RequestPoemAudioUploadUrlParams = {
-	poemId: number;
-	contentType: string;
-	contentLength?: number;
-	meta: UserMetaData;
-};
+import type { RequestPoemAudioUploadUrlParams } from '../../../ports/commands';
 
 interface Dependencies {
 	storageService: StorageService;

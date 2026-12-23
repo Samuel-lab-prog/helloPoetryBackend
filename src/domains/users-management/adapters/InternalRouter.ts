@@ -2,7 +2,7 @@
 import { Elysia } from 'elysia';
 import type { FullUser } from '../ports/models';
 import { CreateUserSchema, FullUserSchema } from '../ports/schemas/Index';
-import type { BootstrapAdminParams } from '../use-cases/commands/bootstrap-admin/execute';
+import type { BootstrapAdminParams } from '../ports/commands';
 import { resolveClientIp } from 'server-config/utils/clientIp';
 import {
 	TRUST_PROXY,

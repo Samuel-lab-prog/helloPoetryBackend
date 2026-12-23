@@ -1,15 +1,9 @@
-﻿/* eslint-disable require-await */
+import type { RequestAvatarUploadUrlParams } from '../../../ports/commands'; /* eslint-disable require-await */
 import { UnprocessableEntityError } from '@DomainError';
 import type {
 	StorageService,
 	AvatarUploadUrlResult,
 } from '@SharedKernel/ports/Storage';
-
-export type RequestAvatarUploadUrlParams = {
-	requesterId?: number | string;
-	contentType: string;
-	contentLength?: number;
-};
 
 interface Dependencies {
 	storageService: StorageService;

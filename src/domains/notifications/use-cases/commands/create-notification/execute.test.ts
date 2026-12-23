@@ -1,4 +1,4 @@
-﻿import { ForbiddenError, NotFoundError } from '@DomainError';
+﻿import { ForbiddenError, NotFoundError, UnknownError } from '@DomainError';
 import { describe, expect, it } from 'bun:test';
 
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
@@ -96,7 +96,7 @@ describe.concurrent('USE-CASE - Notifications - CreateNotification', () => {
 				scenario.createNotification({
 					type: 'POEM_COMMENT_CREATED',
 				}),
-				Error,
+				UnknownError,
 			);
 		});
 	});

@@ -71,12 +71,16 @@ const commandsRouterServices: CommandsRouterServices = {
 		commandsRepository,
 		queriesRepository,
 		usersContract: usersPublicContract,
+		poemsContract: poemsPublicContract,
+		friendsContract: friendsPublicContract,
 		eventBus: eventBus,
 	}),
 	unlikeComment: unlikeCommentFactory({
 		commandsRepository,
 		queriesRepository,
 		usersContract: usersPublicContract,
+		poemsContract: poemsPublicContract,
+		friendsContract: friendsPublicContract,
 	}),
 };
 

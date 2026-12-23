@@ -1,4 +1,9 @@
-﻿import { ConflictError, ForbiddenError, NotFoundError } from '@DomainError';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
 import { makePoemsScenario } from '../../test-helpers/Helper';
@@ -151,19 +156,18 @@ describe.concurrent('USE-CASE - Poems Management - UpdatePoem', () => {
 	});
 
 	describe('Error propagation', () => {
-		it('should not swallow dependency errors', async () => {
+		it('should map repository failures to a domain error', async () => {
 			const scenario = makePoemsScenario()
 				.withPoem({ author: { id: 1 }, status: 'draft' })
 				.withSlug('updated-title');
 
 			scenario.mocks.commandsRepository.updatePoem.mockResolvedValue({
 				ok: false,
-				error: new Error('boom'),
 				data: null,
 				code: 'UNKNOWN',
 			});
 
-			await expectError(scenario.executeUpdatePoem(), Error);
+			await expectError(scenario.executeUpdatePoem(), UnknownError);
 		});
 
 		it('should propagate query dependency errors', async () => {

@@ -1,5 +1,8 @@
 ﻿import { canManagePoemAudio } from '../../policies/Policies';
-import type { CommandsRepository, UserMetaData } from '../../../ports/commands';
+import type {
+	CommandsRepository,
+	UpdatePoemAudioParams,
+} from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import { ensureAllowedCdnUrl } from '@SharedKernel/validators/Url';
 import { UnprocessableEntityError } from '@DomainError';
@@ -23,12 +26,6 @@ function ensureAudioUrlBelongsToPoem(url: string, poemId: number): void {
 			'audioUrl must reference an upload for this poem',
 		);
 }
-
-export type UpdatePoemAudioParams = {
-	poemId: number;
-	audioUrl: string | null;
-	meta: UserMetaData;
-};
 
 interface Dependencies {
 	commandsRepository: CommandsRepository;

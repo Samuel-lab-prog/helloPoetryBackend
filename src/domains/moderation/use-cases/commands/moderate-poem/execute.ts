@@ -1,10 +1,10 @@
-﻿import type {
+import type {
 	CommandsRepository,
 	ModeratePoemParams,
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import type { ModeratePoemResult } from '../../../ports/models';
-import { ForbiddenError, NotFoundError } from '@DomainError';
+import { ForbiddenError, NotFoundError, UnknownError } from '@DomainError';
 import { type EventBus } from '@SharedKernel/events/EventBus';
 import type { PoemModerationStatus, PoemVisibility } from '@SharedKernel/Enums';
 
@@ -191,7 +191,7 @@ export function moderatePoemFactory({
 			moderationStatus,
 			reason,
 		});
-		if (!result.ok) throw result.error;
+		if (!result.ok) throw new UnknownError('Failed to save poem');
 
 		const poemContext = buildPoemNotificationContext(poemId, poem);
 		if (

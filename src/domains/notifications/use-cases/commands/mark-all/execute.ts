@@ -4,7 +4,7 @@ import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import { UnknownError } from '@DomainError';
 
-export interface MarkAllAsReadDependencies {
+interface MarkAllAsReadDependencies {
 	commandsRepository: CommandsRepository;
 	usersContract: UsersPublicContract;
 }

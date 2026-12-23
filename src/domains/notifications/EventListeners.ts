@@ -4,6 +4,7 @@ import { notificationsCommandsServices } from './Composition';
 import { registerPoemApprovedNotification } from './handlers/poemApproved';
 import { registerPoemRejectedNotification } from './handlers/poemRejected';
 import { registerPoemRemovedNotification } from './handlers/poemRemoved';
+import { registerCommentLikedNotification } from './handlers/commentLiked';
 
 eventBus.subscribe('POEM_COMMENT_CREATED', async (p) => {
 	try {
@@ -279,3 +280,4 @@ eventBus.subscribe('USER_MENTION_IN_POEM', async (p) => {
 registerPoemApprovedNotification(eventBus);
 registerPoemRejectedNotification(eventBus);
 registerPoemRemovedNotification(eventBus);
+registerCommentLikedNotification(eventBus);

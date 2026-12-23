@@ -66,6 +66,47 @@ adapters -> use-cases -> ports <- infra
   Elysia schemas belong in `ports/schemas/Index.ts`.
 - Case-sensitive import paths matter for Linux builds.
 
+### Use-case consistency
+
+`bun run check:architecture` checks production files under `use-cases/` for
+direct imports of concrete infrastructure and direct throws of `Error`. Each
+`execute.ts` must export at least one named factory and export only factories. A
+factory must return a callable directly. The existing factory rule also checks
+its dependency parameter and name. Multiple factories are allowed where needed,
+as in session refresh.
+
+The paired `execute.test.ts` must contain a suite and at least one active test
+with an `expect` call in its callback. This is a structural check of the test
+source and does not measure behavioral coverage.
+
+### Layer consistency
+
+`bun run check:architecture` also checks top-level port files for direct
+framework and infrastructure imports. Schemas under `ports/schemas/` may use
+Elysia. Adapters may not import infrastructure or use-case factories directly.
+Composition may wire concrete services and repositories but may not import the
+Prisma client. Factory and router calls in composition receive one argument.
+
+Repository exports named as repositories must declare their port contract. Query
+repositories may not call Prisma mutation methods through the imported client or
+its transaction callback. TypeScript checks the actual compatibility of
+repository implementations and composition arguments with their contracts. These
+syntax checks do not prove runtime behavior or detect arbitrary raw SQL,
+indirect calls or authorization mistakes. Cover those with focused tests.
+
+Command failures carry a code and optional message. Native Prisma errors are
+kept out of the result contract. The Prisma error handler sanitizes unknown
+errors before returning or throwing them.
+
+Run `bun run test:architecture` to test the rules with accepted and rejected
+examples.
+
+Existing violations are listed individually in
+`architecture-analysis/src/governance/legacy-findings.json`. The checker reports
+them as legacy findings, blocks new violations, and flags stale exceptions. When
+resolving a finding, remove its corresponding exception and run
+`bun run check:architecture` and `bun run test:architecture`.
+
 `backend/AGENTS.md` is operational guidance; `architecture-analysis/adrs/`
 retains decisions and rationale. The current executable policy is
 `bun run check:architecture` plus configured dependency-cruiser rules. Metric

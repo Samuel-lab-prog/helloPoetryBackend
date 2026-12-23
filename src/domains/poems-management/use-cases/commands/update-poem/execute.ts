@@ -1,4 +1,4 @@
-﻿import type { SlugService } from '../../../ports/externalServices';
+import type { SlugService } from '../../../ports/externalServices';
 import type {
 	UpdatePoemParams,
 	CommandsRepository,
@@ -10,7 +10,7 @@ import type {
 } from '../../../ports/models';
 import { canUpdatePoem } from '../../policies/Policies';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
-import { ConflictError, NotFoundError } from '@DomainError';
+import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 interface Dependencies {
 	commandsRepository: CommandsRepository;
 	queriesRepository: QueriesRepository;
@@ -79,6 +79,6 @@ export function updatePoemFactory(deps: Dependencies) {
 				'Another poem with the same title already exists',
 			);
 
-		throw result.error;
+		throw new UnknownError('Failed to save poem');
 	};
 }

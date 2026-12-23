@@ -1,15 +1,15 @@
-﻿import type {
+import type {
 	CommandsRepository,
 	LikePoemParams,
 } from '../../../ports/commands';
-import { NotFoundError } from '@DomainError';
+import { NotFoundError, UnknownError } from '@DomainError';
 import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { PoemsPublicContract } from '@Domains/poems-management/public/Index';
 
 import type { QueriesRepository } from '../../../ports/queries';
 
-export interface UnlikePoemDependencies {
+interface UnlikePoemDependencies {
 	queriesRepository: QueriesRepository;
 	commandsRepository: CommandsRepository;
 	poemsContract: PoemsPublicContract;
@@ -43,6 +43,7 @@ export function unlikePoemFactory({
 		});
 		if (!existingLike) throw new NotFoundError('Like not found');
 
-		await commandsRepository.deletePoemLike({ userId, poemId });
+		const result = await commandsRepository.deletePoemLike({ userId, poemId });
+		if (!result.ok) throw new UnknownError('Failed to save interaction');
 	};
 }

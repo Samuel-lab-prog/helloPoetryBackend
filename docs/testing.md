@@ -74,5 +74,11 @@ reset/drop/migrate-prod commands as routine checks.
 
 Test existence is not a guarantee of current passing status. Check the latest
 command output before relying on a result. The workflow in
-`.github/workflows/ci.yml` runs environment checks, static checks, unit tests
-and a build. Branch-protection settings are unverified.
+`.github/workflows/ci.yml` runs environment checks, static checks, architecture
+tests, unit tests, integration tests against a disposable PostgreSQL service and
+a build. Branch-protection settings are unverified.
+
+Use-case tests mock repositories, so they cannot verify SQL ownership filters,
+database constraints or concurrent transactions. The notification ownership and
+aggregation tests and the friendship race tests exercise these boundaries
+against PostgreSQL.

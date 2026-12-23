@@ -1,8 +1,6 @@
+import { integrationRequest as jsonRequest } from '../request';
 import type { AppError } from '@AppError';
-import {
-	API_PREFIX,
-	jsonRequest,
-} from '@GenericSubdomains/utils/testing/utils';
+import { API_PREFIX } from '@GenericSubdomains/utils/testing/utils';
 import { API_INSTANCE } from '@GenericSubdomains/utils/testing/integration';
 import type { UserRole, UserStatus } from '@SharedKernel/Enums.ts';
 

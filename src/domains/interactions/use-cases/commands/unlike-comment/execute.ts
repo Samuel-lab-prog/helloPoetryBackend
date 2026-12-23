@@ -1,22 +1,28 @@
-﻿import type {
+import type {
 	CommandsRepository,
 	LikeCommentParams,
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
-import { ConflictError } from '@DomainError';
+import { ConflictError, UnknownError } from '@DomainError';
 import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
+import type { PoemsPublicContract } from '@Domains/poems-management/public/Index';
+import type { FriendsPublicContract } from '@Domains/friends-management/public/Index';
 
-export interface UnlikeCommentDependencies {
+interface UnlikeCommentDependencies {
 	commandsRepository: CommandsRepository;
 	queriesRepository: QueriesRepository;
 	usersContract: UsersPublicContract;
+	poemsContract: PoemsPublicContract;
+	friendsContract: FriendsPublicContract;
 }
 
 export function unlikeCommentFactory({
 	commandsRepository,
 	queriesRepository,
 	usersContract,
+	poemsContract,
+	friendsContract,
 }: UnlikeCommentDependencies) {
 	return async function unlikeComment(
 		params: LikeCommentParams,
@@ -35,6 +41,19 @@ export function unlikeCommentFactory({
 			['active', 'suspended'],
 			'Comment is not available',
 		);
+		const poem = await poemsContract.selectPoemBasicInfo(comment.poemId);
+		v.poem(poem)
+			.withAuthorStatus(['active', 'suspended'])
+			.withModerationStatus(['approved'])
+			.withStatus(['published'])
+			.withVisibility(['public', 'friends', 'unlisted']);
+		const relation = await friendsContract.selectUsersRelation(
+			userId,
+			poem.authorId,
+		);
+		v.relation(relation).withNoBlocking();
+		if (poem.visibility === 'friends' && userId !== poem.authorId)
+			v.relation(relation).withFriendship();
 
 		const alreadyLiked = await queriesRepository.selectCommentLike({
 			userId,
@@ -42,9 +61,10 @@ export function unlikeCommentFactory({
 		});
 		if (!alreadyLiked) throw new ConflictError('Comment not liked yet');
 
-		await commandsRepository.deleteCommentLike({
+		const result = await commandsRepository.deleteCommentLike({
 			commentId,
 			userId,
 		});
+		if (!result.ok) throw new UnknownError('Failed to save interaction');
 	};
 }

@@ -4,7 +4,7 @@
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import type { CancelFriendRequestRecord } from '../../../ports/models';
-import { ConflictError, NotFoundError } from '@DomainError';
+import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 
 interface Dependencies {
 	commandsRepository: CommandsRepository;
@@ -36,7 +36,7 @@ export function cancelFriendRequestFactory({
 			addresseeId,
 		);
 
-		if (!result.ok) throw new Error(result.message);
+		if (!result.ok) throw new UnknownError('Failed to cancel friend request');
 
 		return result.data!;
 	};

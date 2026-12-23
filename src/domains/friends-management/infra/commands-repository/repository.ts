@@ -1,4 +1,5 @@
-﻿import { prisma } from '@Prisma/PrismaClient';
+﻿import type { Prisma } from '@PrismaGenerated/client';
+import { prisma } from '@Prisma/PrismaClient';
 import { withPrismaResult } from '@Prisma/PrismaErrorHandler';
 import type { CommandsRepository } from '../../ports/commands';
 import type {
@@ -27,12 +28,46 @@ function normalizePair(id1: number, id2: number): [number, number] {
 	return id1 < id2 ? [id1, id2] : [id2, id1];
 }
 
+async function lockUserPair(
+	tx: Prisma.TransactionClient,
+	first: number,
+	second: number,
+) {
+	const [low, high] = normalizePair(first, second);
+	await tx.$queryRaw`SELECT pg_advisory_xact_lock(${low}::int, ${high}::int)::text`;
+}
+
+async function withUnblockedPair<T>(
+	first: number,
+	second: number,
+	action: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<CommandResult<T>> {
+	const result = await withPrismaResult(() =>
+		prisma.$transaction(async (tx) => {
+			await lockUserPair(tx, first, second);
+			const blocked = await tx.blockedUser.findFirst({
+				where: {
+					OR: [
+						{ blockerId: first, blockedId: second },
+						{ blockerId: second, blockedId: first },
+					],
+				},
+				select: { id: true },
+			});
+			return blocked ? null : action(tx);
+		}),
+	);
+	if (!result.ok) return result;
+	if (result.data === null) return { ok: false, data: null, code: 'CONFLICT' };
+	return { ok: true, data: result.data };
+}
+
 export function createFriendRequest(
 	requesterId: number,
 	addresseeId: number,
 ): Promise<CommandResult<FriendRequestRecord>> {
-	return withPrismaResult(async () => {
-		const rs = await prisma.friendshipRequest.create({
+	return withUnblockedPair(requesterId, addresseeId, async (tx) => {
+		const rs = await tx.friendshipRequest.create({
 			data: { requesterId, addresseeId },
 		});
 
@@ -49,17 +84,15 @@ export function acceptFriendRequest(
 	requesterId: number,
 	addresseeId: number,
 ): Promise<CommandResult<FriendshipRecord>> {
-	return withPrismaResult(async () => {
+	return withUnblockedPair(requesterId, addresseeId, async (tx) => {
 		const [userAId, userBId] = normalizePair(requesterId, addresseeId);
 
-		const friendship = await prisma.$transaction(async (tx) => {
-			await tx.friendshipRequest.delete({
-				where: { requesterId_addresseeId: { requesterId, addresseeId } },
-			});
+		await tx.friendshipRequest.delete({
+			where: { requesterId_addresseeId: { requesterId, addresseeId } },
+		});
 
-			return tx.friendship.create({
-				data: { userAId, userBId },
-			});
+		const friendship = await tx.friendship.create({
+			data: { userAId, userBId },
 		});
 
 		return {
@@ -139,38 +172,39 @@ export function blockUser(
 	requesterId: number,
 	addresseeId: number,
 ): Promise<CommandResult<BlockedUserRecord>> {
-	return withPrismaResult(async () => {
-		const [, , blocked] = await prisma.$transaction([
-			prisma.friendshipRequest.deleteMany({
+	return withPrismaResult(() =>
+		prisma.$transaction(async (tx) => {
+			await lockUserPair(tx, requesterId, addresseeId);
+			await tx.friendshipRequest.deleteMany({
 				where: {
 					OR: [
 						{ requesterId, addresseeId },
 						{ requesterId: addresseeId, addresseeId: requesterId },
 					],
 				},
-			}),
+			});
 
-			prisma.friendship.deleteMany({
+			await tx.friendship.deleteMany({
 				where: {
 					OR: [
 						{ userAId: requesterId, userBId: addresseeId },
 						{ userAId: addresseeId, userBId: requesterId },
 					],
 				},
-			}),
+			});
 
-			prisma.blockedUser.create({
+			const blocked = await tx.blockedUser.create({
 				data: { blockerId: requesterId, blockedId: addresseeId },
-			}),
-		]);
+			});
 
-		return {
-			blockedById: blocked.blockerId,
-			blockedUserId: blocked.blockedId,
-			id: blocked.id,
-			createdAt: blocked.createdAt,
-		};
-	});
+			return {
+				blockedById: blocked.blockerId,
+				blockedUserId: blocked.blockedId,
+				id: blocked.id,
+				createdAt: blocked.createdAt,
+			};
+		}),
+	);
 }
 
 export function unblockUser(

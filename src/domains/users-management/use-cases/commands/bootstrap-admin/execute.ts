@@ -1,16 +1,10 @@
 import type { HashServices } from '@SharedKernel/ports/HashServices';
-import type { AdminBootstrapRepository } from '../../../ports/commands';
+import type {
+	AdminBootstrapRepository,
+	BootstrapAdminParams,
+} from '../../../ports/commands';
 import type { FullUser } from '../../../ports/models';
 import { ConflictError } from '@DomainError';
-
-export type BootstrapAdminParams = {
-	email: string;
-	password: string;
-	name: string;
-	nickname: string;
-	bio: string;
-	avatarUrl?: string | null;
-};
 
 type BootstrapAdminResult = {
 	user: FullUser;

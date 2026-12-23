@@ -42,7 +42,6 @@ describe.concurrent('USE-CASE - Poems Management - DeletePoem', () => {
 
 			scenario.mocks.commandsRepository.deletePoem.mockResolvedValue({
 				ok: false,
-				error: new Error('boom'),
 				data: null,
 				code: 'UNKNOWN',
 			});

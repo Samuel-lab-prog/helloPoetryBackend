@@ -55,6 +55,8 @@ import {
 	RATE_LIMIT_SETTINGS,
 } from 'server-config/rate-limiter/config';
 import { createRateLimitPlugin } from 'server-config/rate-limiter/plugin';
+import { createHealthRouter } from 'server-config/health/router';
+import { prisma } from '@Prisma/PrismaClient';
 
 type MakeServerOptions = {
 	enableRealHash: boolean;
@@ -62,20 +64,6 @@ type MakeServerOptions = {
 	enableRateLimit: boolean;
 	enableLogger: boolean;
 };
-
-function safeRateLimit(label: 'auth' | 'global') {
-	try {
-		return createRateLimitPlugin(
-			label === 'auth' ? AUTH_RATE_LIMIT_SETTINGS : RATE_LIMIT_SETTINGS,
-		);
-	} catch (error) {
-		console.warn(
-			`[rate-limit] disabled ${label} limiter because the installed plugin is incompatible with this Elysia version.`,
-			error instanceof Error ? error.message : error,
-		);
-		return undefined;
-	}
-}
 
 function makeServer({
 	enableRealHash,
@@ -87,8 +75,16 @@ function makeServer({
 		new Elysia(ELYSIA_SERVER_SETTINGS)
 			.use(enableDocs ? openapi(OPEN_API_SETTINGS) : undefined)
 			// Global and auth-specific limits are applied separately.
-			.use(enableRateLimit ? safeRateLimit('auth') : undefined)
-			.use(enableRateLimit ? safeRateLimit('global') : undefined)
+			.use(
+				enableRateLimit
+					? createRateLimitPlugin(AUTH_RATE_LIMIT_SETTINGS)
+					: undefined,
+			)
+			.use(
+				enableRateLimit
+					? createRateLimitPlugin(RATE_LIMIT_SETTINGS)
+					: undefined,
+			)
 			.use(enableLogger ? LoggerPlugin : undefined)
 			.use(cors(corsConfig))
 			.use(SetupPlugin)
@@ -96,6 +92,7 @@ function makeServer({
 			.use(SecurityHeadersPlugin)
 			.use(CsrfPlugin)
 			.use(ErrorPlugin)
+			.use(createHealthRouter(() => prisma.$queryRaw`SELECT 1`))
 
 			.use(enableRealHash ? userInternalRouter : userInternalRouterWithFakeHash)
 			.use(enableRealHash ? userCommandsRouter : userCommandsRouterWithFakeHash)

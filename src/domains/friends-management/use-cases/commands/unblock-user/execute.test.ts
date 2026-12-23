@@ -1,4 +1,4 @@
-﻿import { ConflictError, NotFoundError } from '@DomainError';
+﻿import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
 import { makeFriendsManagementScenario } from '../../test-helpers/Helper';
@@ -31,5 +31,14 @@ describe('USE-CASE - Friends Management', () => {
 			expect(result).toHaveProperty('unblockerId', 1);
 			expect(result).toHaveProperty('unblockedId', 2);
 		});
+	});
+});
+
+describe('USE-CASE - unblock-user repository errors', () => {
+	it('maps unexpected failures to UnknownError', async () => {
+		const failure = { ok: false, data: null, code: 'UNKNOWN' } as const;
+		const scenario = makeFriendsManagementScenario().withBlockedRelationship();
+		scenario.mocks.commandsRepository.unblockUser.mockResolvedValue(failure);
+		await expectError(scenario.executeUnblockUser(), UnknownError);
 	});
 });

@@ -1,4 +1,4 @@
-﻿import { ConflictError, NotFoundError } from '@DomainError';
+﻿import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
 import {
@@ -158,3 +158,18 @@ describe.concurrent(
 		});
 	},
 );
+
+describe('USE-CASE - accept-friend-request repository errors', () => {
+	it('maps unexpected failures to UnknownError', async () => {
+		const failure = { ok: false, data: null, code: 'UNKNOWN' } as const;
+		const scenario = makeFriendsManagementScenario()
+			.withAddressee()
+			.withNoFriendship()
+			.withNoBlockedRelationship()
+			.withFriendRequest();
+		scenario.mocks.commandsRepository.acceptFriendRequest.mockResolvedValue(
+			failure,
+		);
+		await expectError(scenario.executeAcceptFriendRequest(), UnknownError);
+	});
+});

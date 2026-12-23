@@ -60,7 +60,7 @@ export const RATE_LIMIT_ERROR_JSON = parseBoolean({
 /** Paths to skip for rate limiting. */
 export const RATE_LIMIT_SKIP_PATHS =
 	process.env.RATE_LIMIT_SKIP_PATHS === undefined
-		? ['/health', '/metrics']
+		? ['/api/v1/health', '/api/v1/metrics']
 		: parseCsv({ value: process.env.RATE_LIMIT_SKIP_PATHS });
 /** True when any trusted proxy IP is configured. */
 export const HAS_TRUSTED_PROXY_IPS = TRUSTED_PROXY_IPS.length > 0;

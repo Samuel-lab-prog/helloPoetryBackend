@@ -1,11 +1,8 @@
+import { integrationRequest as jsonRequest } from '../request';
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { API_INSTANCE } from '@GenericSubdomains/utils/testing/integration';
-import {
-	API_PREFIX,
-	isAppError,
-	jsonRequest,
-} from '@GenericSubdomains/utils/testing/utils';
+import { API_PREFIX, isAppError } from '@GenericSubdomains/utils/testing/utils';
 import { clearDatabase } from '@ClearDatabase';
 import { prisma } from '@Prisma/PrismaClient';
 import { usersData } from '../data/Users';

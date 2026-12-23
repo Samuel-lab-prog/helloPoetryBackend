@@ -17,7 +17,7 @@ import {
 	REFRESH_TOKEN_EXPIRATION_TIME,
 } from 'server-config/config';
 
-export interface LoginClientDependencies {
+interface LoginClientDependencies {
 	tokenService: TokenService;
 	hashService: HashServices;
 	usersContract: UsersPublicContract;

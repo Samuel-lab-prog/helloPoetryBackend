@@ -1,4 +1,4 @@
-﻿import { ConflictError, NotFoundError } from '@DomainError';
+﻿import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
 import { makeFriendsManagementScenario } from '../../test-helpers/Helper';
@@ -30,5 +30,16 @@ describe('USE-CASE - Friends Management', () => {
 			expect(result).toHaveProperty('cancellerId', 1);
 			expect(result).toHaveProperty('cancelledId', 2);
 		});
+	});
+});
+
+describe('USE-CASE - cancel-friend-request repository errors', () => {
+	it('maps unexpected failures to UnknownError', async () => {
+		const failure = { ok: false, data: null, code: 'UNKNOWN' } as const;
+		const scenario = makeFriendsManagementScenario().withFriendRequest();
+		scenario.mocks.commandsRepository.cancelFriendRequest.mockResolvedValue(
+			failure,
+		);
+		await expectError(scenario.executeCancelFriendRequest(), UnknownError);
 	});
 });

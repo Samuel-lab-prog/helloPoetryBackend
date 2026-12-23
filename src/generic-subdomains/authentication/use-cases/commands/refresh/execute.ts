@@ -12,7 +12,7 @@ import type {
 import type { LoginResponse } from '../../../ports/models';
 import { hashRefreshToken, refreshSessionExpiry } from './session-token';
 
-export interface RefreshSessionDependencies {
+interface RefreshSessionDependencies {
 	tokenService: TokenService;
 	usersContract: UsersPublicContract;
 	sessionRepository: SessionRepository;

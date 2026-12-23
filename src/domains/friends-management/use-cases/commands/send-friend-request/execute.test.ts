@@ -1,4 +1,9 @@
-﻿import { ConflictError, ForbiddenError, NotFoundError } from '@DomainError';
+﻿import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
 import {
@@ -101,5 +106,31 @@ describe('USE-CASE - Friends Management', () => {
 
 			expect(result).toHaveProperty('id');
 		});
+	});
+});
+
+describe('USE-CASE - send-friend-request repository errors', () => {
+	it('maps unexpected failures to UnknownError', async () => {
+		const failure = { ok: false, data: null, code: 'UNKNOWN' } as const;
+		for (const mode of ['incoming', 'outgoing']) {
+			const scenario = makeFriendsManagementScenario()
+				.withAddressee()
+				.withNoBlockedRelationship()
+				.withNoFriendship();
+			const incoming = mode === 'incoming';
+			scenario.withFriendRequestLookup({
+				outgoing: null,
+				incoming: incoming ? {} : null,
+			});
+			if (incoming)
+				scenario.mocks.commandsRepository.acceptFriendRequest.mockResolvedValue(
+					failure,
+				);
+			else
+				scenario.mocks.commandsRepository.createFriendRequest.mockResolvedValue(
+					failure,
+				);
+			await expectError(scenario.executeSendFriendRequest(), UnknownError);
+		}
 	});
 });

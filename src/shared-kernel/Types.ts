@@ -10,7 +10,6 @@ export type CommandResult<T> =
 	| {
 			ok: false;
 			data: null;
-			error?: Error;
 			code: ErrorCode;
 			message?: string;
 	  };

@@ -10,7 +10,7 @@ import { validator } from '@SharedKernel/validators/Global';
 import type { PoemsPublicContract } from '@Domains/poems-management/public/Index';
 import type { FriendsPublicContract } from '@Domains/friends-management/public/Index';
 
-export interface GetPoemCommentsDependencies {
+interface GetPoemCommentsDependencies {
 	queriesRepository: QueriesRepository;
 	poemsContract: PoemsPublicContract;
 	usersContract: UsersPublicContract;

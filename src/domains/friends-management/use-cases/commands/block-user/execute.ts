@@ -4,7 +4,12 @@
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import type { BlockedUserRecord } from '../../../ports/models';
-import { ConflictError, ForbiddenError, NotFoundError } from '@DomainError';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import { isBannedUser } from '@SharedKernel/policies/BannedUserVisibility';
 
@@ -43,36 +48,11 @@ export function blockUserFactory({
 
 		if (alreadyBlocked) throw new ConflictError('Users are already blocked');
 
-		const friendship = await queriesRepository.findFriendshipBetweenUsers({
-			user1Id: requesterId,
-			user2Id: addresseeId,
-		});
-
-		if (friendship) {
-			const result = await commandsRepository.deleteFriend(
-				requesterId,
-				addresseeId,
-			);
-			if (!result.ok) throw new Error(result.message);
-		}
-
-		const req1 = await commandsRepository.deleteFriendRequestIfExists(
-			requesterId,
-			addresseeId,
-		);
-		if (!req1.ok) throw new Error(req1.message);
-
-		const req2 = await commandsRepository.deleteFriendRequestIfExists(
-			addresseeId,
-			requesterId,
-		);
-		if (!req2.ok) throw new Error(req2.message);
-
 		const blockResult = await commandsRepository.blockUser(
 			requesterId,
 			addresseeId,
 		);
-		if (!blockResult.ok) throw new Error(blockResult.message);
+		if (!blockResult.ok) throw new UnknownError('Failed to block user');
 
 		return blockResult.data!;
 	};

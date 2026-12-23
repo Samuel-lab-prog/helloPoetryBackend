@@ -4,7 +4,7 @@
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import type { UnblockUserRecord } from '../../../ports/models';
-import { ConflictError, NotFoundError } from '@DomainError';
+import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 
 interface Dependencies {
 	commandsRepository: CommandsRepository;
@@ -36,7 +36,7 @@ export function unblockUserFactory({
 		);
 
 		if (!result.ok) {
-			throw new Error(result.message || 'Failed to unblock user');
+			throw new UnknownError('Failed to unblock user');
 		}
 
 		return result.data;

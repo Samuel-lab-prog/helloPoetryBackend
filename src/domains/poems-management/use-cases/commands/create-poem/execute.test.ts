@@ -1,5 +1,6 @@
-﻿import {
+import {
 	ConflictError,
+	UnknownError,
 	ForbiddenError,
 	UnprocessableEntityError,
 } from '@DomainError';
@@ -141,17 +142,16 @@ describe.concurrent('USE-CASE - Poems Management - CreatePoem', () => {
 	});
 
 	describe('Error propagation', () => {
-		it('should not swallow dependency errors', async () => {
+		it('should map repository failures to a domain error', async () => {
 			const scenario = makePoemsScenario().withUser().withSlug();
 
 			scenario.mocks.commandsRepository.insertPoem.mockResolvedValue({
 				ok: false,
-				error: new Error('boom'),
 				code: 'UNKNOWN',
 				data: null,
 			});
 
-			await expectError(scenario.executeCreatePoem(), Error);
+			await expectError(scenario.executeCreatePoem(), UnknownError);
 		});
 
 		it('should propagate users contract errors', async () => {

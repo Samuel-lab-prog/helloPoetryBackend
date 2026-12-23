@@ -1,11 +1,12 @@
-﻿import type {
+import { UnknownError } from '@DomainError';
+import type {
 	CommandsRepository,
 	CreateNotificationParams,
 } from '../../../ports/commands';
 import { validator } from '@SharedKernel/validators/Global';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 
-export interface CreateNotificationDependencies {
+interface CreateNotificationDependencies {
 	commandsRepository: CommandsRepository;
 	usersContract: UsersPublicContract;
 }
@@ -23,7 +24,7 @@ export function createNotificationFactory({
 		const result = await commandsRepository.insertNotification(params);
 
 		if (!result.ok) {
-			throw new Error(result.error?.message || 'Failed to create notification');
+			throw new UnknownError('Failed to create notification');
 		}
 
 		return result.data!;

@@ -1,4 +1,4 @@
-﻿import { ConflictError, NotFoundError } from '@DomainError';
+﻿import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
 import { makeFriendsManagementScenario } from '../../test-helpers/Helper';
@@ -29,6 +29,35 @@ describe('USE-CASE - Friends Management', () => {
 
 			expect(result).toHaveProperty('removedById', 1);
 			expect(result).toHaveProperty('removedId', 2);
+		});
+		it('maps repository failures to domain errors', async () => {
+			for (const [code, errorType] of [
+				['NOT_FOUND', NotFoundError],
+				['CONFLICT', ConflictError],
+				['UNKNOWN', UnknownError],
+			] as const) {
+				const scenario = makeFriendsManagementScenario().withFriendship();
+				scenario.mocks.commandsRepository.deleteFriend.mockResolvedValue({
+					ok: false,
+					data: null,
+					code,
+					message: 'Internal repository details',
+				});
+				await expectError(scenario.executeDeleteFriend(), errorType);
+			}
+		});
+
+		it('does not expose repository error messages', async () => {
+			const scenario = makeFriendsManagementScenario().withFriendship();
+			scenario.mocks.commandsRepository.deleteFriend.mockResolvedValue({
+				ok: false,
+				data: null,
+				code: 'UNKNOWN',
+				message: 'Internal repository details',
+			});
+			await expect(scenario.executeDeleteFriend()).rejects.toThrow(
+				'Failed to delete friend',
+			);
 		});
 	});
 });

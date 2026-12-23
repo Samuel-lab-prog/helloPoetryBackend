@@ -1,4 +1,9 @@
-﻿import { ConflictError, ForbiddenError, NotFoundError } from '@DomainError';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
 import { makeFriendsManagementScenario } from '../../test-helpers/Helper';
@@ -87,5 +92,25 @@ describe('USE-CASE - Friends Management', () => {
 				scenario.mocks.commandsRepository.blockUser,
 			).not.toHaveBeenCalled();
 		});
+	});
+});
+
+describe('USE-CASE - block-user repository errors', () => {
+	it('maps a failed atomic block to UnknownError', async () => {
+		const scenario = makeFriendsManagementScenario()
+			.withAddressee()
+			.withNoBlockedRelationship();
+		scenario.mocks.commandsRepository.blockUser.mockResolvedValue({
+			ok: false,
+			data: null,
+			code: 'UNKNOWN',
+		});
+		await expectError(scenario.executeBlockUser(), UnknownError);
+		expect(
+			scenario.mocks.commandsRepository.deleteFriend,
+		).not.toHaveBeenCalled();
+		expect(
+			scenario.mocks.commandsRepository.deleteFriendRequestIfExists,
+		).not.toHaveBeenCalled();
 	});
 });

@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 	CommandsRepository,
 	CommentPoemParams,
 } from '../../../ports/commands';
@@ -13,7 +13,7 @@ import type { FriendsPublicContract } from '@Domains/friends-management/public/I
 import type { EventBus } from '@SharedKernel/events/EventBus';
 import { ForbiddenError, UnknownError } from '@DomainError';
 
-export interface CommentPoemDependencies {
+interface CommentPoemDependencies {
 	commandsRepository: CommandsRepository;
 	queriesRepository: QueriesRepository;
 	poemsContract: PoemsPublicContract;

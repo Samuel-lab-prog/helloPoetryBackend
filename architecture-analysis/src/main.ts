@@ -36,6 +36,8 @@ import {
 	printNoInvalidUseCaseFactories,
 	printNoInvalidUseCaseErrorImports,
 	printNoCaseMismatchImports,
+	printUseCaseConsistency,
+	printLayerConsistency,
 } from './metrics/Index';
 
 function metrics(): void {
@@ -72,6 +74,8 @@ function metrics(): void {
 	printNoInvalidPortsContent(cloc);
 	printNoMissingSchemaBarrels(cloc);
 	printNoCaseMismatchImports(cloc);
+	printUseCaseConsistency(cloc);
+	printLayerConsistency(cloc);
 
 	if (process.env.ARCHITECTURE_CHECK === 'true') {
 		const legacyFindings = JSON.parse(

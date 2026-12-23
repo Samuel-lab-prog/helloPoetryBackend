@@ -21,14 +21,13 @@ environment variables separately; never commit secrets.
 `Dockerfile` uses a Bun build stage, installs from the lockfile, generates the
 Prisma client and bundles the API. The runtime stage installs production
 dependencies and copies the bundle, Prisma config and its environment-safety
-helpers, plus Prisma schema/migrations. The config file is required because
-Prisma 7 reads `datasource.url` from `prisma.config.ts` for `migrate deploy`;
-the schema intentionally omits the URL. It requires `DATABASE_URL`. **The
-container entry command runs `prisma migrate deploy` before starting the
-server.** Consequently, starting/restarting a production-configured container
-can apply pending migrations. Confirm target, compatibility and release
-sequencing before use; this guide does not prescribe an unverified production
-process.
+helpers, plus Prisma schema/migrations. The container starts the server
+directly. Run `bun run db:migrate:prod` as a separate release step with the
+confirmed production database configuration before deploying compatible code.
+Review backups and migration compatibility before applying changes.
+
+Use `/api/v1/health/live` for process liveness and `/api/v1/health/ready` for
+database readiness. Readiness returns HTTP 503 when the database check fails.
 
 Available local wrappers are `bun run docker:build`, `bun run docker:run` (reads
 `.env.production`), `bun run docker:up`, and `bun run compose`. The runtime
@@ -62,9 +61,8 @@ available. Other device sessions are not revoked by logout. See the
 proxy header behavior, CDN/bucket access policy or secret delivery was available
 for verification.
 
-No health-check/deployment workflow or rollback instructions were found in this
-repository. `/docs` serves OpenAPI when the normal server composition enables
-docs; this alone is not a readiness/health endpoint guarantee.
+No deployment workflow or rollback instructions were found in this repository.
+`/docs` serves OpenAPI when the normal server composition enables docs.
 
 ## Database changes
 

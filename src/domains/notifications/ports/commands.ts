@@ -1,4 +1,3 @@
-﻿import type { InputJsonValue } from '@PrismaGenerated/internal/prismaNamespace';
 import type {
 	NotificationCreateResult,
 	NotificationDeleteResult,
@@ -8,6 +7,13 @@ import type {
 import type { CommandResult } from '@SharedKernel/Types';
 import type { Entity } from '@SharedKernel/events/EventBus';
 
+type NotificationData =
+	| string
+	| number
+	| boolean
+	| readonly (NotificationData | null)[]
+	| { readonly [key: string]: NotificationData | null | undefined };
+
 export type CreateNotificationParams = {
 	userId: number;
 	type: NotificationType;
@@ -15,7 +21,7 @@ export type CreateNotificationParams = {
 	entityId?: number;
 
 	entityType?: Entity;
-	data?: InputJsonValue;
+	data?: NotificationData;
 	aggregatedCount?: number;
 	aggregateWindowMinutes?: number;
 };

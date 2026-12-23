@@ -6,6 +6,21 @@ import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { makeNotificationsScenario } from '../../test-helpers/Helper';
 
 describe.concurrent('USE-CASE - Notifications - GetUserNotifications', () => {
+	it('bounds the requested page size', async () => {
+		const scenario = makeNotificationsScenario()
+			.withUser()
+			.withUserNotifications({
+				notifications: [],
+				hasMore: false,
+			});
+		await scenario.executeGetUserNotifications({ limit: 10000 });
+		expect(
+			scenario.mocks.queriesRepository.selectUserNotifications,
+		).toHaveBeenCalledWith(
+			expect.any(Number),
+			expect.objectContaining({ limit: 200 }),
+		);
+	});
 	describe('Successful execution', () => {
 		it('should return notifications page', async () => {
 			const scenario = makeNotificationsScenario()
