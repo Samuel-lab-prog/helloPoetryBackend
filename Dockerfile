@@ -31,4 +31,4 @@ COPY --from=build /app/src/generic-subdomains/persistance/prisma ./src/generic-s
 
 EXPOSE 5000
 
-CMD ["bun", "dist/Server.js"]
+CMD ["sh", "-c", "bun ./node_modules/prisma/build/index.js migrate deploy && exec bun dist/Server.js"]

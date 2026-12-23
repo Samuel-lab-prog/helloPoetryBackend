@@ -69,7 +69,7 @@
 		"generate:prisma": "npx prisma generate",
 		"db:migrate:dev": "cross-env NODE_ENV=development npx prisma migrate dev",
 		"db:migrate:test": "cross-env NODE_ENV=test npx prisma migrate deploy --schema src/generic-subdomains/persistance/prisma/schema.prisma",
-		"db:migrate:prod": "cross-env NODE_ENV=production npx prisma migrate deploy",
+		"db:migrate:prod": "cross-env NODE_ENV=production bun ./node_modules/prisma/build/index.js migrate deploy",
 		"db:seed": "cross-env NODE_ENV=development npx prisma db seed",
 		"db:reset:dev": "cross-env NODE_ENV=development npx prisma migrate reset --force",
 		"db:reset:test": "cross-env NODE_ENV=test npx prisma migrate reset --force --skip-seed --schema src/generic-subdomains/persistance/prisma/schema.prisma",

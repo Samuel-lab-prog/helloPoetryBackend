@@ -21,10 +21,11 @@ environment variables separately; never commit secrets.
 `Dockerfile` uses a Bun build stage, installs from the lockfile, generates the
 Prisma client and bundles the API. The runtime stage installs production
 dependencies and copies the bundle, Prisma config and its environment-safety
-helpers, plus Prisma schema/migrations. The container starts the server
-directly. Run `bun run db:migrate:prod` as a separate release step with the
-confirmed production database configuration before deploying compatible code.
-Review backups and migration compatibility before applying changes.
+helpers, plus Prisma schema/migrations. The container applies pending Prisma
+migrations using the runtime database configuration before starting the server.
+Startup fails if migration fails. Review backups and migration compatibility
+before deploying. For a separate release step, use `bun run db:migrate:prod`
+with the confirmed production configuration.
 
 Use `/api/v1/health/live` for process liveness and `/api/v1/health/ready` for
 database readiness. Readiness returns HTTP 503 when the database check fails.
