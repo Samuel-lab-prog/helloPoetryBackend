@@ -145,4 +145,26 @@ describe('INTEGRATION - Notification ownership', () => {
 		expect(rows).toHaveLength(1);
 		expect(rows[0]?.aggregatedCount).toBe(8);
 	});
+
+	it('marks an aggregated notification unread when new activity arrives', async () => {
+		const params = {
+			userId: ownerId,
+			type: 'POEM_LIKED' as const,
+			entityType: 'POEM' as const,
+			entityId: 42,
+			aggregateWindowMinutes: 60,
+		};
+		const first = await commandsRepository.insertNotification(params);
+		expect(first.ok).toBe(true);
+		if (!first.ok) throw new Error('Notification creation failed');
+		expect(
+			(await commandsRepository.markNotificationAsRead(first.data.id, ownerId))
+				.ok,
+		).toBe(true);
+		const next = await commandsRepository.insertNotification(params);
+		expect(next).toMatchObject({
+			ok: true,
+			data: { id: first.data.id, aggregatedCount: 2, readAt: null },
+		});
+	});
 });

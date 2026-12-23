@@ -65,6 +65,7 @@ async function insertNotification(
 						where: { id: existing.id },
 						data: {
 							aggregatedCount: { increment: 1 },
+							readAt: null,
 							updatedAt: new Date(),
 						},
 					});

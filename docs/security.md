@@ -60,3 +60,15 @@ Audit references:
 [minimatch GHSA-23c5-xmqv-rm74](https://github.com/advisories/GHSA-23c5-xmqv-rm74),
 and
 [Zod GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
+
+# Comment content and login limits
+
+Comment creation and editing use the same word filter. The default list covers
+several Portuguese and English profanity terms. Set `COMMENT_BLOCKED_WORDS` to a
+comma-separated list to replace it. An empty value disables word filtering.
+Matching ignores case and accents and uses whole words. This filter provides
+basic input screening and does not replace moderation.
+
+Login lockout entries are kept in process memory, expire after the configured
+window or lockout duration, and are capped at 10,000 entries. When full, the
+oldest entry may be evicted. Rate limiting remains a separate protection.

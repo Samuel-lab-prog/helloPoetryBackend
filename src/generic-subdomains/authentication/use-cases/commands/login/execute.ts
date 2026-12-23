@@ -8,6 +8,7 @@ import type { LoginResponse } from '../../../ports/models';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { HashServices } from '@SharedKernel/ports/HashServices';
 import { UnauthorizedError } from '@DomainError';
+import { createLoginLockoutStore } from './lockout';
 import {
 	hashRefreshToken,
 	refreshSessionExpiry,
@@ -24,11 +25,6 @@ interface LoginClientDependencies {
 	sessionRepository: SessionRepository;
 }
 
-const lockoutState = new Map<
-	string,
-	{ count: number; firstFailedAt: number; lockedUntil?: number }
->();
-
 const LOCKOUT_THRESHOLD = Number(process.env.AUTH_LOCKOUT_THRESHOLD ?? 5);
 const LOCKOUT_WINDOW_MS = Number(
 	process.env.AUTH_LOCKOUT_WINDOW_MS ?? 15 * 60 * 1000,
@@ -36,48 +32,14 @@ const LOCKOUT_WINDOW_MS = Number(
 const LOCKOUT_DURATION_MS = Number(
 	process.env.AUTH_LOCKOUT_DURATION_MS ?? 15 * 60 * 1000,
 );
+const lockoutState = createLoginLockoutStore({
+	threshold: LOCKOUT_THRESHOLD,
+	windowMs: LOCKOUT_WINDOW_MS,
+	durationMs: LOCKOUT_DURATION_MS,
+	maxEntries: 10_000,
+});
 function normalizeKey(email: string) {
 	return email.trim().toLowerCase();
-}
-
-function getLockoutEntry(key: string) {
-	const now = Date.now();
-	const entry = lockoutState.get(key);
-
-	if (!entry) return undefined;
-
-	if (entry.lockedUntil && entry.lockedUntil > now) return entry;
-
-	if (now - entry.firstFailedAt > LOCKOUT_WINDOW_MS) {
-		lockoutState.delete(key);
-		return undefined;
-	}
-
-	return entry;
-}
-
-function registerFailedAttempt(key: string) {
-	const now = Date.now();
-	const entry = getLockoutEntry(key);
-
-	if (!entry) {
-		lockoutState.set(key, { count: 1, firstFailedAt: now });
-		return;
-	}
-
-	const count = entry.count + 1;
-	const lockedUntil =
-		count >= LOCKOUT_THRESHOLD ? now + LOCKOUT_DURATION_MS : undefined;
-
-	lockoutState.set(key, {
-		count,
-		firstFailedAt: entry.firstFailedAt,
-		lockedUntil,
-	});
-}
-
-function clearLockout(key: string) {
-	lockoutState.delete(key);
 }
 
 type LoginClient = NonNullable<
@@ -91,17 +53,17 @@ async function findLoginClient(
 	const client = await usersContract.selectAuthUserByEmail(lockoutKey);
 
 	if (client?.status === 'banned') {
-		registerFailedAttempt(lockoutKey);
+		lockoutState.recordFailure(lockoutKey);
 		throw new UnauthorizedError('Client is banned');
 	}
 
-	const lockoutEntry = getLockoutEntry(lockoutKey);
+	const lockoutEntry = lockoutState.get(lockoutKey);
 	if (lockoutEntry?.lockedUntil && lockoutEntry.lockedUntil > Date.now()) {
 		throw new UnauthorizedError('Too many login attempts. Try again later.');
 	}
 
 	if (!client) {
-		registerFailedAttempt(lockoutKey);
+		lockoutState.recordFailure(lockoutKey);
 		throw new UnauthorizedError('Invalid credentials');
 	}
 	return client;
@@ -119,7 +81,7 @@ async function verifyLoginPassword(
 	);
 
 	if (isPasswordValid) return;
-	registerFailedAttempt(lockoutKey);
+	lockoutState.recordFailure(lockoutKey);
 	throw new UnauthorizedError('Invalid credentials');
 }
 
@@ -179,7 +141,7 @@ async function executeLogin(
 		params.password,
 		dependencies.hashService,
 	);
-	clearLockout(lockoutKey);
+	lockoutState.clear(lockoutKey);
 	return createLoginResponse(
 		client,
 		dependencies.tokenService,

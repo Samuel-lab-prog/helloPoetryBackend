@@ -7,6 +7,32 @@ import { describe, expect, it } from 'bun:test';
 
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { makeInteractionsScenario } from '../../test-helpers/Helper';
+import { createCommentContentValidator } from '@SharedKernel/policies/CommentContent';
+
+describe('USE-CASE - Comment content policy', () => {
+	it('validates content before creating a comment', async () => {
+		const scenario = makeInteractionsScenario();
+		await expect(
+			scenario.executeCommentPoem({ content: '  ' }),
+		).rejects.toThrow(UnprocessableEntityError);
+		expect(
+			scenario.mocks.commandsRepository.createPoemComment,
+		).not.toHaveBeenCalled();
+	});
+
+	it('rejects whole words regardless of case and accents', () => {
+		const validate = createCommentContentValidator(['ação', 'bad.word']);
+		expect(() => validate('Uma AÇÃO!')).toThrow(UnprocessableEntityError);
+		expect(() => validate('bad.word')).toThrow(UnprocessableEntityError);
+		expect(validate('  reação e badXword  ')).toBe('reação e badXword');
+	});
+
+	it('rejects blank and oversized comments', () => {
+		const validate = createCommentContentValidator([]);
+		expect(() => validate('  ')).toThrow(UnprocessableEntityError);
+		expect(() => validate('a'.repeat(3001))).toThrow(UnprocessableEntityError);
+	});
+});
 
 describe.concurrent('USE-CASE - Interactions - CommentPoem', () => {
 	describe('Successful execution', () => {

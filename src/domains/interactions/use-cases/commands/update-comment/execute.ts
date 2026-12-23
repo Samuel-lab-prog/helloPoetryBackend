@@ -5,6 +5,7 @@ import type {
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import { validator } from '@SharedKernel/validators/Global';
+import { validateCommentContent } from '@SharedKernel/policies/CommentContent';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 
 interface UpdateCommentDependencies {
@@ -35,13 +36,11 @@ export function updateCommentFactory({
 
 		if (userInfo.role === 'author') v.sameOwner(userId, comment.author.id);
 
-		v.ensure(content)
-			.minLength(1, 'Content must be at least 1 character long')
-			.maxLength(3000, 'Content must be at most 3000 characters long');
+		const trimmedContent = validateCommentContent(content);
 
 		const result = await commandsRepository.updateComment({
 			commentId,
-			content,
+			content: trimmedContent,
 		});
 		if (!result.ok) throw new UnknownError('Failed to save interaction');
 	};

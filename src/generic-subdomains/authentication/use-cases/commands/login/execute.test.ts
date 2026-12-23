@@ -4,6 +4,56 @@ import { createHash } from 'node:crypto';
 
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { makeAuthScenario } from '../../test-helpers/Helper';
+import { createLoginLockoutStore } from './lockout';
+
+describe('USE-CASE - Login lockout storage', () => {
+	it('bounds storage and expires failed attempts and lockouts', () => {
+		let time = 0;
+		const store = createLoginLockoutStore({
+			threshold: 2,
+			windowMs: 100,
+			durationMs: 200,
+			maxEntries: 2,
+			now: () => time,
+		});
+		store.recordFailure('first');
+		store.recordFailure('first');
+		expect(store.get('first')?.lockedUntil).toBe(200);
+		time = 110;
+		expect(store.get('first')?.lockedUntil).toBe(200);
+		store.recordFailure('second');
+		store.recordFailure('third');
+		expect(store.size()).toBe(2);
+		expect(store.get('first')).toBeUndefined();
+		time = 211;
+		expect(store.get('second')).toBeUndefined();
+		store.recordFailure('third');
+		store.recordFailure('third');
+		expect(store.get('third')?.lockedUntil).toBe(411);
+		time = 411;
+		expect(store.get('third')).toBeUndefined();
+	});
+
+	it('clears successful logins and removes expired entries when full', () => {
+		let time = 0;
+		const store = createLoginLockoutStore({
+			threshold: 3,
+			windowMs: 100,
+			durationMs: 100,
+			maxEntries: 2,
+			now: () => time,
+		});
+		store.recordFailure('first');
+		store.clear('first');
+		expect(store.size()).toBe(0);
+		store.recordFailure('second');
+		store.recordFailure('third');
+		time = 100;
+		store.recordFailure('fourth');
+		expect(store.size()).toBe(1);
+		expect(store.get('fourth')?.count).toBe(1);
+	});
+});
 
 describe.concurrent('USE-CASE - Authentication - LoginClient', () => {
 	describe('Successful execution', () => {

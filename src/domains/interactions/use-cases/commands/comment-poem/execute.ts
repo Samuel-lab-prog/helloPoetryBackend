@@ -5,6 +5,7 @@ import type {
 import type { QueriesRepository } from '../../../ports/queries';
 
 import { validator } from '@SharedKernel/validators/Global';
+import { validateCommentContent } from '@SharedKernel/policies/CommentContent';
 
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { PoemsPublicContract } from '@Domains/poems-management/public/Index';
@@ -56,14 +57,9 @@ export function commentPoemFactory({
 	): Promise<{ commentId: number }> {
 		const { userId, poemId, content, parentId } = params;
 
-		const trimmedContent = content.trim();
+		const trimmedContent = validateCommentContent(content);
 
 		const v = validator();
-
-		v.ensure(trimmedContent)
-			.minLength(1)
-			.maxLength(3000)
-			.bannedWords(['badword1', 'badword2']);
 
 		const userInfo = await usersContract.selectUserBasicInfo(userId);
 

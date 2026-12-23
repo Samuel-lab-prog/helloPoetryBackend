@@ -8,6 +8,20 @@ import { describe, expect, it } from 'bun:test';
 import { makeInteractionsScenario } from '../../test-helpers/Helper';
 
 describe.concurrent('USE-CASE - Interactions - UpdateComment', () => {
+	it('rejects blank edits before saving', async () => {
+		const scenario = makeInteractionsScenario()
+			.withUser({ id: 10 })
+			.withFoundComment({
+				author: { id: 10, avatarUrl: 'aha', nickname: 'nickname' },
+			});
+		await expect(
+			scenario.executeUpdateComment({ userId: 10, content: '   ' }),
+		).rejects.toThrow(UnprocessableEntityError);
+		expect(
+			scenario.mocks.commandsRepository.updateComment,
+		).not.toHaveBeenCalled();
+	});
+
 	describe('Successful execution', () => {
 		it('should update a comment for the owner', async () => {
 			const scenario = makeInteractionsScenario()
