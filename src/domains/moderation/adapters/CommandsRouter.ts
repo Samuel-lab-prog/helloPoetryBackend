@@ -136,6 +136,7 @@ export function createModerationCommandsRouter(
 			({ auth, params, body }) => {
 				return services.moderatePoem({
 					poemId: params.id,
+					expectedUpdatedAt: body.expectedUpdatedAt,
 					moderationStatus: body.moderationStatus,
 					reason: body.reason,
 					meta: {

@@ -42,6 +42,7 @@ export type UnsuspendUserParams = {
 };
 
 export type ModeratePoemParams = {
+	expectedUpdatedAt: string;
 	poemId: number;
 	moderationStatus: PoemModerationStatus;
 	reason?: string;
@@ -68,6 +69,7 @@ export interface CommandsRepository {
 	endSuspension(params: { suspensionId: number; endAt: Date }): Promise<void>;
 	activateUser(params: { userId: number }): Promise<void>;
 	updatePoemModerationStatus(params: {
+		expectedUpdatedAt: Date;
 		poemId: number;
 		moderationStatus: PoemModerationStatus;
 		reason?: string;

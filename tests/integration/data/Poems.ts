@@ -16,8 +16,10 @@ function generatePoemsData(quantity: number): CreatePoem[] {
 	return data;
 }
 
-function generatePoemsForUpdate(quantity: number): UpdatePoem[] {
-	const data: UpdatePoem[] = [];
+type UpdateFixture = Omit<UpdatePoem, 'expectedUpdatedAt'>;
+
+function generatePoemsForUpdate(quantity: number): UpdateFixture[] {
+	const data: UpdateFixture[] = [];
 	for (let i = 1; i <= quantity; i++) {
 		data.push({
 			title: `Updated Poem Title ${i}`,

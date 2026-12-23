@@ -1,4 +1,9 @@
-import { ForbiddenError, NotFoundError, UnknownError } from '@DomainError';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import type { EventName } from '@SharedKernel/events/EventBus';
 import { describe, expect, it } from 'bun:test';
@@ -19,10 +24,13 @@ describe.concurrent('USE-CASE - Moderation - ModeratePoem', () => {
 			expect(result).toHaveProperty('id', 12);
 			expect(
 				scenario.mocks.commandsRepository.updatePoemModerationStatus,
-			).toHaveBeenCalledWith({
-				poemId: 1,
-				moderationStatus: 'approved',
-			});
+			).toHaveBeenCalledWith(
+				expect.objectContaining({
+					poemId: 1,
+					moderationStatus: 'approved',
+					expectedUpdatedAt: new Date(0),
+				}),
+			);
 		});
 
 		it('should allow removing a poem', async () => {
@@ -38,10 +46,13 @@ describe.concurrent('USE-CASE - Moderation - ModeratePoem', () => {
 			expect(result).toHaveProperty('id', 12);
 			expect(
 				scenario.mocks.commandsRepository.updatePoemModerationStatus,
-			).toHaveBeenCalledWith({
-				poemId: 1,
-				moderationStatus: 'removed',
-			});
+			).toHaveBeenCalledWith(
+				expect.objectContaining({
+					poemId: 1,
+					moderationStatus: 'removed',
+					expectedUpdatedAt: new Date(0),
+				}),
+			);
 		});
 
 		it('should allow rejecting a poem', async () => {
@@ -57,11 +68,35 @@ describe.concurrent('USE-CASE - Moderation - ModeratePoem', () => {
 			expect(result).toHaveProperty('id', 12);
 			expect(
 				scenario.mocks.commandsRepository.updatePoemModerationStatus,
-			).toHaveBeenCalledWith({
-				poemId: 1,
-				moderationStatus: 'rejected',
-			});
+			).toHaveBeenCalledWith(
+				expect.objectContaining({
+					poemId: 1,
+					moderationStatus: 'rejected',
+					expectedUpdatedAt: new Date(0),
+				}),
+			);
 		});
+	});
+
+	it('rejects moderation of a stale review', async () => {
+		const scenario = makeModerationPoemScenario().withPoem();
+		await expectError(
+			scenario.executeModeratePoem({
+				expectedUpdatedAt: new Date(1).toISOString(),
+			}),
+			ConflictError,
+		);
+		expect(
+			scenario.mocks.commandsRepository.updatePoemModerationStatus,
+		).not.toHaveBeenCalled();
+	});
+
+	it('reports a conflict when moderation loses a concurrent write', async () => {
+		const scenario = makeModerationPoemScenario().withPoem();
+		scenario.mocks.commandsRepository.updatePoemModerationStatus.mockResolvedValue(
+			{ ok: false, code: 'NOT_FOUND', data: null },
+		);
+		await expectError(scenario.executeModeratePoem(), ConflictError);
 	});
 
 	describe('Permissions', () => {

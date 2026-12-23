@@ -1,4 +1,5 @@
-﻿import type { UserRole, UserStatus } from '@SharedKernel/Enums';
+import { findForbiddenWords } from '@SharedKernel/validators/ForbiddenWords';
+import type { UserRole, UserStatus } from '@SharedKernel/Enums';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import type { QueriesRepository } from '../../ports/queries';
 import type {
@@ -81,9 +82,7 @@ export async function canCreatePoem(
 	);
 }
 
-export async function canUpdatePoem(
-	params: PoemUpdatePolicyParams,
-): Promise<void> {
+export async function canUpdatePoem(params: PoemUpdatePolicyParams) {
 	const {
 		ctx,
 		usersContract,
@@ -117,13 +116,14 @@ export async function canUpdatePoem(
 		mentionedUserIds,
 		'mentioned users',
 	);
+	return existingPoem;
 }
 
 export async function canManagePoemAudio(params: {
 	ctx: PoemPolicyContext;
 	poemId: number;
 	queriesRepository: QueriesRepository;
-}): Promise<void> {
+}) {
 	const { ctx, poemId, queriesRepository } = params;
 	const { author } = ctx;
 
@@ -137,6 +137,7 @@ export async function canManagePoemAudio(params: {
 		throw new ForbiddenError('User is not the author');
 	if (existingPoem.moderationStatus === 'removed')
 		throw new ForbiddenError('Cannot update removed poem');
+	return existingPoem;
 }
 
 type ViewerContext = { id?: number; role?: UserRole; status?: UserStatus };
@@ -195,4 +196,20 @@ export function canViewPoem(c: PoemPolicyContextForView): boolean {
 		default:
 			return false;
 	}
+}
+
+export function validatePoemText(data: {
+	title: string;
+	excerpt?: string | null;
+	content: string;
+	tags?: string[];
+}) {
+	const fields = [
+		data.title,
+		data.excerpt ?? '',
+		data.content,
+		...(data.tags ?? []),
+	];
+	if (fields.some((field) => findForbiddenWords(field).length > 0))
+		throw new UnprocessableEntityError('Poem contains forbidden words');
 }

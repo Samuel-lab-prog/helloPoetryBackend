@@ -4,7 +4,12 @@ import type {
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import type { ModeratePoemResult } from '../../../ports/models';
-import { ForbiddenError, NotFoundError, UnknownError } from '@DomainError';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	UnknownError,
+} from '@DomainError';
 import { type EventBus } from '@SharedKernel/events/EventBus';
 import type { PoemModerationStatus, PoemVisibility } from '@SharedKernel/Enums';
 
@@ -181,6 +186,12 @@ export function moderatePoemFactory({
 
 		const poem = await queriesRepository.selectPoemById(poemId);
 		if (!poem) throw new NotFoundError('Poem not found');
+		if (
+			new Date(params.expectedUpdatedAt).getTime() !== poem.updatedAt.getTime()
+		)
+			throw new ConflictError(
+				'This poem changed. Reload it before moderating.',
+			);
 		if (poem.moderationStatus === 'removed')
 			throw new ForbiddenError('Cannot moderate removed poem');
 		if (moderationStatus === 'removed' && poem.status !== 'published')
@@ -188,10 +199,17 @@ export function moderatePoemFactory({
 
 		const result = await commandsRepository.updatePoemModerationStatus({
 			poemId,
+			expectedUpdatedAt: poem.updatedAt,
 			moderationStatus,
 			reason,
 		});
-		if (!result.ok) throw new UnknownError('Failed to save poem');
+		if (!result.ok) {
+			if (result.code === 'NOT_FOUND')
+				throw new ConflictError(
+					'This poem changed. Reload it before moderating.',
+				);
+			throw new UnknownError('Failed to save poem');
+		}
 
 		const poemContext = buildPoemNotificationContext(poemId, poem);
 		if (

@@ -27,7 +27,14 @@ export function toPrismaCreatePoemInput(
 export function toPrismaUpdatePoemInput(
 	poem: UpdatePoemDB,
 ): Prisma.PoemUpdateInput {
-	const { toUserIds, mentionedUserIds, tags, authorId, ...poemData } = poem;
+	const {
+		toUserIds,
+		mentionedUserIds,
+		tags,
+		authorId,
+		expectedUpdatedAt: _expectedUpdatedAt,
+		...poemData
+	} = poem;
 
 	return {
 		...poemData,

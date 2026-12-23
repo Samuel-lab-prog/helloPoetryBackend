@@ -13,6 +13,7 @@ import {
 import { PoemStatusEnumSchema, PoemVisibilityEnumSchema } from '../Enums';
 
 export const UpdatePoemBodySchema = t.Object({
+	expectedUpdatedAt: t.String({ format: 'date-time' }),
 	title: PoemTitleSchema,
 	content: PoemContentSchema,
 	excerpt: PoemExcerptSchema,

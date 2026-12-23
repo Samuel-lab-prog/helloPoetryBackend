@@ -8,9 +8,9 @@ import type {
 	PoemModerationStatus,
 	UpdatePoemResult,
 } from '../../../ports/models';
-import { canUpdatePoem } from '../../policies/Policies';
+import { canUpdatePoem, validatePoemText } from '../../policies/Policies';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
-import { ConflictError, NotFoundError, UnknownError } from '@DomainError';
+import { ConflictError, UnknownError } from '@DomainError';
 interface Dependencies {
 	commandsRepository: CommandsRepository;
 	queriesRepository: QueriesRepository;
@@ -32,7 +32,7 @@ export function updatePoemFactory(deps: Dependencies) {
 			status: meta.requesterStatus,
 			role: meta.requesterRole,
 		};
-		await canUpdatePoem({
+		const existingPoem = await canUpdatePoem({
 			ctx: {
 				author: authorCtx,
 			},
@@ -43,11 +43,13 @@ export function updatePoemFactory(deps: Dependencies) {
 			queriesRepository,
 		});
 
-		const existingPoem = await queriesRepository.selectPoemById(poemId);
-		if (!existingPoem) {
-			throw new NotFoundError('Poem not found');
-		}
+		if (
+			new Date(data.expectedUpdatedAt).getTime() !==
+			new Date(existingPoem.updatedAt).getTime()
+		)
+			throw new ConflictError('This poem changed. Reload it before saving.');
 
+		validatePoemText(data);
 		const slug = slugService.generateSlug(data.title);
 		const canAutoApprove =
 			meta.requesterRole === 'admin' || meta.requesterRole === 'moderator';
@@ -73,6 +75,9 @@ export function updatePoemFactory(deps: Dependencies) {
 		const result = await commandsRepository.updatePoem(poemId, poem);
 
 		if (result.ok === true) return result.data;
+
+		if (result.ok === false && result.code === 'NOT_FOUND')
+			throw new ConflictError('This poem changed. Reload it before saving.');
 
 		if (result.ok === false && result.code === 'CONFLICT')
 			throw new ConflictError(

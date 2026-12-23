@@ -67,8 +67,18 @@ function updatePoem(
 ): Promise<CommandResult<UpdatePoemResult>> {
 	return withPrismaResult(async () => {
 		const updatedPoem = await prisma.poem.update({
-			where: { id: poemId, deletedAt: null },
-			data: toPrismaUpdatePoemInput(poem),
+			where: {
+				id: poemId,
+				deletedAt: null,
+				updatedAt: new Date(poem.expectedUpdatedAt),
+			},
+			data: {
+				...toPrismaUpdatePoemInput(poem),
+				rejectionReason: null,
+				updatedAt: new Date(
+					Math.max(Date.now(), new Date(poem.expectedUpdatedAt).getTime() + 1),
+				),
+			},
 			select: updatePoemSelect,
 		});
 		return toUpdatePoemResult(updatedPoem);
@@ -88,11 +98,23 @@ function deletePoem(poemId: number): Promise<CommandResult<void>> {
 function updatePoemAudio(params: {
 	poemId: number;
 	audioUrl: string | null;
+	expectedUpdatedAt: Date;
+	moderationStatus?: 'pending';
 }): Promise<CommandResult<void>> {
 	return withPrismaResult(async () => {
 		await prisma.poem.update({
-			where: { id: params.poemId, deletedAt: null },
-			data: { audioUrl: params.audioUrl },
+			where: {
+				id: params.poemId,
+				deletedAt: null,
+				updatedAt: params.expectedUpdatedAt,
+			},
+			data: {
+				audioUrl: params.audioUrl,
+				moderationStatus: params.moderationStatus,
+				updatedAt: new Date(
+					Math.max(Date.now(), params.expectedUpdatedAt.getTime() + 1),
+				),
+			},
 		});
 		return;
 	});

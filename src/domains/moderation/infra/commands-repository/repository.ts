@@ -102,14 +102,22 @@ export function createSuspension(params: {
 }
 
 export function updatePoemModerationStatus(params: {
+	expectedUpdatedAt: Date;
 	poemId: number;
 	moderationStatus: ModeratePoemResult['moderationStatus'];
 	reason?: string;
 }) {
 	return withPrismaResult(async () => {
 		const rs = await prisma.poem.update({
-			where: { id: params.poemId, deletedAt: null },
+			where: {
+				id: params.poemId,
+				deletedAt: null,
+				updatedAt: params.expectedUpdatedAt,
+			},
 			data: {
+				updatedAt: new Date(
+					Math.max(Date.now(), params.expectedUpdatedAt.getTime() + 1),
+				),
 				moderationStatus: params.moderationStatus,
 				rejectionReason:
 					params.moderationStatus === 'rejected'

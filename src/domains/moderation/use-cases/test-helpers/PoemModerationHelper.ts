@@ -61,6 +61,7 @@ function makePoem(
 ): PoemModerationRead {
 	return {
 		id: DEFAULT_POEM_ID,
+		updatedAt: new Date(0),
 		title: DEFAULT_POEM_TITLE,
 		status: 'published',
 		visibility: DEFAULT_POEM_VISIBILITY,
@@ -203,6 +204,8 @@ function addExecutionControls(
 			};
 
 			return sutFactory.moderatePoem({
+				expectedUpdatedAt:
+					params.expectedUpdatedAt ?? new Date(0).toISOString(),
 				poemId: params.poemId ?? DEFAULT_POEM_ID,
 				moderationStatus:
 					params.moderationStatus ?? DEFAULT_POEM_MODERATION_STATUS,

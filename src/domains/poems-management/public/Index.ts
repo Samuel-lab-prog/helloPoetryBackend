@@ -31,6 +31,7 @@ export type FeedPoem = {
 	excerpt: string | null;
 	tags: string[];
 	createdAt: Date;
+	updatedAt: Date;
 	likesCount: number;
 	commentsCount: number;
 	author: {
@@ -124,6 +125,7 @@ const feedSelect: PoemSelect = {
 	slug: true,
 	excerpt: true,
 	createdAt: true,
+	updatedAt: true,
 	_count: {
 		select: {
 			poemLikes: {
@@ -163,6 +165,7 @@ function mapToFeedPoem(poem: any): FeedPoem {
 		excerpt: poem.excerpt ?? null,
 		tags: poem.tags.map((t: any) => t.name),
 		createdAt: poem.createdAt,
+		updatedAt: poem.updatedAt,
 		likesCount: poem._count?.poemLikes ?? 0,
 		commentsCount: poem._count?.comments ?? 0,
 		author: {

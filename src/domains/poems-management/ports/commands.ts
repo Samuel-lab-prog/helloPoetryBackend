@@ -100,6 +100,8 @@ export interface CommandsRepository {
 	updatePoemAudio(params: {
 		poemId: number;
 		audioUrl: string | null;
+		expectedUpdatedAt: Date;
+		moderationStatus?: 'pending';
 	}): Promise<CommandResult<void>>;
 
 	savePoem(params: {

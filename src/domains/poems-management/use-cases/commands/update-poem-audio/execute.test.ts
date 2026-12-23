@@ -15,7 +15,7 @@ describe('USE-CASE - Poems Management - UpdatePoemAudio', () => {
 
 	beforeEach(() => {
 		commandsRepository = {
-			updatePoemAudio: mock(),
+			updatePoemAudio: mock().mockResolvedValue({ ok: true, data: undefined }),
 		};
 		queriesRepository = {
 			selectPoemById: mock(),
@@ -48,6 +48,8 @@ describe('USE-CASE - Poems Management - UpdatePoemAudio', () => {
 		expect(commandsRepository.updatePoemAudio).toHaveBeenCalledWith({
 			poemId: 1,
 			audioUrl: 'https://cdn.example.com/poems/1/audio/recording.mp3',
+			expectedUpdatedAt: new Date(0),
+			moderationStatus: 'pending',
 		});
 	});
 

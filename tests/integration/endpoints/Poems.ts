@@ -74,7 +74,12 @@ export async function updatePoem(
 	const request = jsonRequest(`${API_PREFIX}/poems/${poemId}`, {
 		method: 'PUT',
 		headers: { Cookie: cookie },
-		body: data,
+		body: {
+			...data,
+			expectedUpdatedAt:
+				data.expectedUpdatedAt ??
+				(await getExpectedPoemVersion(cookie, poemId)),
+		},
 	});
 	const response = await API_INSTANCE.handle(request);
 	return handleResponse<UpdatePoemResult>(response);
@@ -134,7 +139,8 @@ export function makePoem(
 export function makeUpdatedPoem(
 	overrides: Partial<UpdatePoem> = {},
 	index = 0,
-): UpdatePoem {
+): Omit<UpdatePoem, 'expectedUpdatedAt'> &
+	Partial<Pick<UpdatePoem, 'expectedUpdatedAt'>> {
 	return {
 		...poemsForUpdate[index]!,
 		...overrides,
@@ -165,4 +171,14 @@ export async function updatePoemRaw(
 			visibility: true,
 		},
 	});
+}
+
+async function getExpectedPoemVersion(
+	cookie: string,
+	poemId: number,
+): Promise<string> {
+	const poem = await getPoemById(cookie, poemId);
+	return 'updatedAt' in poem
+		? new Date(poem.updatedAt).toISOString()
+		: new Date(0).toISOString();
 }

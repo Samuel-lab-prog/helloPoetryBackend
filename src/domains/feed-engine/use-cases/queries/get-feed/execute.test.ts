@@ -10,6 +10,7 @@ function makeFeedItem(id: number) {
 		excerpt: `Excerpt ${id}`,
 		tags: ['tag'],
 		createdAt: new Date(),
+		updatedAt: new Date(),
 		author: {
 			id: 100 + id,
 			name: `Author ${id}`,

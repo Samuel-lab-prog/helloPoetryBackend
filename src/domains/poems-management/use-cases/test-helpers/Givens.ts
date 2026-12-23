@@ -50,7 +50,7 @@ export function makeAuthorPoem(overrides: AuthorPoemOverride = {}): AuthorPoem {
 		rejectionReason: null,
 		isCommentable: true,
 		createdAt: new Date(),
-		updatedAt: new Date(),
+		updatedAt: new Date(0),
 		toUsers: [],
 		author: {
 			id: DEFAULT_AUTHOR_ID,

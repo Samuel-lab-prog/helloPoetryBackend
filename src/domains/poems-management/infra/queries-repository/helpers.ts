@@ -111,6 +111,7 @@ export function mapPoemPreview(raw: any) {
 		slug: raw.slug,
 		excerpt: raw.excerpt ?? null,
 		createdAt: raw.createdAt,
+		updatedAt: raw.updatedAt,
 		status: raw.status,
 		likesCount: raw._count?.poemLikes,
 		commentsCount: raw._count?.comments,

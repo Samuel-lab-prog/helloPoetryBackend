@@ -5,7 +5,11 @@ import type {
 } from '../../../ports/commands';
 import type { QueriesRepository } from '../../../ports/queries';
 import { ensureAllowedCdnUrl } from '@SharedKernel/validators/Url';
-import { UnprocessableEntityError } from '@DomainError';
+import {
+	ConflictError,
+	UnknownError,
+	UnprocessableEntityError,
+} from '@DomainError';
 
 function ensureAudioUrlBelongsToPoem(url: string, poemId: number): void {
 	let segments: string[];
@@ -39,7 +43,7 @@ export function updatePoemAudioFactory({
 	return async function updatePoemAudio(params: UpdatePoemAudioParams) {
 		const { poemId, audioUrl, meta } = params;
 
-		await canManagePoemAudio({
+		const poem = await canManagePoemAudio({
 			ctx: {
 				author: {
 					id: meta.requesterId,
@@ -56,10 +60,23 @@ export function updatePoemAudioFactory({
 			ensureAudioUrlBelongsToPoem(audioUrl, poemId);
 		}
 
-		await commandsRepository.updatePoemAudio({
+		const result = await commandsRepository.updatePoemAudio({
 			poemId,
 			audioUrl,
+			expectedUpdatedAt: poem.updatedAt,
+			moderationStatus:
+				poem.status === 'published' &&
+				poem.moderationStatus === 'approved' &&
+				meta.requesterRole !== 'admin' &&
+				meta.requesterRole !== 'moderator'
+					? 'pending'
+					: undefined,
 		});
+		if (!result.ok) {
+			if (result.code === 'NOT_FOUND')
+				throw new ConflictError('This poem changed. Reload it before saving.');
+			throw new UnknownError('Failed to update poem audio');
+		}
 
 		return { audioUrl };
 	};

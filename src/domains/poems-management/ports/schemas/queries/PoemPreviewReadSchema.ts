@@ -19,6 +19,7 @@ export const PoemPreviewReadSchema = t.Object({
 	slug: PoemSlugSchema,
 	excerpt: PoemExcerptSchema,
 	createdAt: DateSchema,
+	updatedAt: DateSchema,
 	status: PoemStatusEnumSchema,
 	likesCount: t.Optional(NonNegativeIntegerSchema),
 	commentsCount: t.Optional(NonNegativeIntegerSchema),

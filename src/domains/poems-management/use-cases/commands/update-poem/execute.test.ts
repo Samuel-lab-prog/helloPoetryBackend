@@ -3,6 +3,7 @@ import {
 	ForbiddenError,
 	NotFoundError,
 	UnknownError,
+	UnprocessableEntityError,
 } from '@DomainError';
 import { expectError } from '@GenericSubdomains/utils/testing/utils';
 import { describe, expect, it } from 'bun:test';
@@ -137,6 +138,45 @@ describe.concurrent('USE-CASE - Poems Management - UpdatePoem', () => {
 
 			await expectError(scenario.executeUpdatePoem(), ForbiddenError);
 		});
+	});
+
+	it('rejects a stale version before writing', async () => {
+		const scenario = makePoemsScenario().withPoem({
+			author: { id: 1 },
+			status: 'draft',
+		});
+		await expectError(
+			scenario.executeUpdatePoem({
+				data: { expectedUpdatedAt: new Date(1).toISOString() },
+			}),
+			ConflictError,
+		);
+		expect(scenario.mocks.commandsRepository.updatePoem).not.toHaveBeenCalled();
+	});
+
+	it('reports a conflict if the poem changes during the write', async () => {
+		const scenario = makePoemsScenario().withPoem({
+			author: { id: 1 },
+			status: 'draft',
+		});
+		scenario.mocks.commandsRepository.updatePoem.mockResolvedValue({
+			ok: false,
+			code: 'NOT_FOUND',
+			data: null,
+		});
+		await expectError(scenario.executeUpdatePoem(), ConflictError);
+	});
+
+	it('rejects forbidden words sent directly to the API', async () => {
+		const scenario = makePoemsScenario().withPoem({
+			author: { id: 1 },
+			status: 'draft',
+		});
+		await expectError(
+			scenario.executeUpdatePoem({ data: { content: 'b0sta' } }),
+			UnprocessableEntityError,
+		);
+		expect(scenario.mocks.commandsRepository.updatePoem).not.toHaveBeenCalled();
 	});
 
 	describe('Repository response handling', () => {

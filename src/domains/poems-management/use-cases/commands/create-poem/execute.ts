@@ -4,7 +4,7 @@ import type {
 	CreatePoemParams,
 } from '../../../ports/commands';
 import type { CreatePoemDB, CreatePoemResult } from '../../../ports/models';
-import { canCreatePoem } from '../../policies/Policies';
+import { canCreatePoem, validatePoemText } from '../../policies/Policies';
 import type { UsersPublicContract } from '@Domains/users-management/public/Index';
 import { ConflictError, UnknownError } from '@DomainError';
 
@@ -33,6 +33,7 @@ export function createPoemFactory(deps: Dependencies) {
 			toUserIds: data.toUserIds,
 			mentionedUserIds: data.mentionedUserIds,
 		});
+		validatePoemText(data);
 		const status = data.status ?? 'draft';
 		const canAutoApprove =
 			meta.requesterRole === 'admin' || meta.requesterRole === 'moderator';

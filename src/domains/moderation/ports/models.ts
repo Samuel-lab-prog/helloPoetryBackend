@@ -24,6 +24,7 @@ export type UserSanctionStatusResponse =
 	(typeof userSanctionStatusResponseSchema)['static'];
 
 export type PoemModerationRead = {
+	updatedAt: Date;
 	id: number;
 	title: string;
 	status: PoemStatus;

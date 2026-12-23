@@ -99,6 +99,7 @@ export function selectPoemById(
 				status: true,
 				visibility: true,
 				moderationStatus: true,
+				updatedAt: true,
 				author: {
 					select: {
 						id: true,
@@ -117,6 +118,7 @@ export function selectPoemById(
 			status: poem.status,
 			visibility: poem.visibility,
 			moderationStatus: poem.moderationStatus,
+			updatedAt: poem.updatedAt,
 			author: {
 				id: poem.author.id,
 				nickname: poem.author.nickname,

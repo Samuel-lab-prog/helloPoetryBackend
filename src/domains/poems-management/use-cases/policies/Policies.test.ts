@@ -78,7 +78,7 @@ describe.concurrent('POLICY - Poems Management', () => {
 
 			await expect(
 				scenario.executeCanUpdatePoem({ poemId: 1 }),
-			).resolves.toBeUndefined();
+			).resolves.toHaveProperty('id', 1);
 		});
 
 		it('should throw ForbiddenError when author is inactive', async () => {
@@ -121,7 +121,10 @@ describe.concurrent('POLICY - Poems Management', () => {
 				moderationStatus: 'rejected',
 			});
 
-			await expect(scenario.executeCanUpdatePoem()).resolves.toBeUndefined();
+			await expect(scenario.executeCanUpdatePoem()).resolves.toHaveProperty(
+				'id',
+				1,
+			);
 		});
 
 		it('should throw ForbiddenError when poem is removed', async () => {

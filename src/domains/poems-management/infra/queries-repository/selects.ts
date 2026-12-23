@@ -45,6 +45,7 @@ export const poemPreviewSelect = {
 	slug: true,
 	excerpt: true,
 	createdAt: true,
+	updatedAt: true,
 	status: true,
 	_count: {
 		select: publicEngagementCountSelect,

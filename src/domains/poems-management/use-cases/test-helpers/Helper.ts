@@ -228,6 +228,7 @@ export function makePoemsScenario() {
 				poemId: params.poemId ?? DEFAULT_POEM_ID,
 				data: makeParams(
 					{
+						expectedUpdatedAt: new Date(0).toISOString(),
 						title: DEFAULT_POEM_TITLE,
 						content: DEFAULT_POEM_CONTENT,
 						excerpt: DEFAULT_POEM_EXCERPT,
