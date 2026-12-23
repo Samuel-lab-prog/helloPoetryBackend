@@ -56,10 +56,8 @@ include it. Review every staged diff before any future commit.
   files are ignored. No tracked environment file, private key, or conventional
   secrets file was found by the filename scan; this is not a guarantee that
   arbitrary text is secret-free.
-- The frontend already tracks 95 files under `artifacts/` from earlier
-  visual/performance work. They are unchanged in this release diff and are not
-  in Vite's `dist/` output. Do not add new local screenshots, traces, or
-  reports. The Vercel output directory is Vite's `dist/`.
+- Local screenshots, traces, reports and debug logs are excluded from the
+  frontend repository. The Vercel output directory is Vite's `dist/`.
 - `bun.lock` and Bun scripts are the verified package/install path used by CI.
   Root `package-lock.json` files are also tracked, but their root dependency
   specs differ from the manifests; do not use npm installation for this
