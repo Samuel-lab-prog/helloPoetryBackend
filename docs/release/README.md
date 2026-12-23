@@ -1,91 +1,47 @@
 # HelloPoetry 1.0 release preparation
 
-This folder contains release materials, not evidence that production is
-configured or that the project has been legally approved. No deploy, migration,
-commit, or push was performed as part of preparing these materials.
+This folder contains release materials. Deployment approval, production
+configuration and legal review remain separate owner decisions.
 
-## Current candidate state
+## Validation
 
-- Frontend and backend are on `master`; inspect the working trees before
-  staging. Both contain pre-existing local changes, listed in the release report
-  delivered with this candidate.
-- Frontend production build, clean Bun install, type generation, static checks,
-  unit tests, mocked E2E, and isolated integrated E2E passed in the current
-  workspace. Backend static checks, build, unit tests, integration tests, and
-  isolated integrated E2E passed.
-- The backend production image builds from the tracked Dockerfile and lockfile.
-  Its runtime command applies pending Prisma migrations before starting the API.
-- No deployed production topology, secrets, domain, backup, restore, CDN, or
-  monitoring setup was available for verification. Follow
-  [the controlled deployment runbook](runbook.md) only after filling its
-  provider-specific fields.
-- The Zod advisory is temporarily accepted by the project owner on 2026-12-13,
-  with mandatory review by 2027-01-12. See the recorded scope and controls in
-  [the risk record](zod-risk-acceptance.md); this is not a declaration that the
-  vulnerability is absent.
-- The public-facing texts are draft templates and require owner and appropriate
-  legal review: [public policy drafts](public-policy-drafts.md).
-- There is no application-level invite/allowlist gate. Frontend-only Vercel
-  Deployment Protection does not prevent direct requests to the separately
-  hosted backend API. Beta access remains a release blocker until an approved
-  control covers both surfaces; see [the runbook](runbook.md).
+Run the repository's static checks, unit tests and build before a release. The
+frontend's default Playwright profile uses a local preview and generally mocks
+the API. Integrated E2E and backend integration tests require an explicitly
+confirmed disposable database and can apply migrations. See
+[backend testing](../testing.md) and
+[frontend testing](../../../frontend/docs/testing.md).
 
-## Suggested commit order (do not stage with `git add -A`)
+The December 2026 audit verified clean Bun installs, static checks, unit tests
+and production builds for both repositories. The frontend navigation test now
+waits for the accessible search textbox on Home and Poets. Check the latest CI
+runs for the current commit. Earlier isolated integrated tests passed, but were
+not rerun in that audit.
 
-1. **Backend release documentation:** current local changes to
-   `docs/deployment.md` and `src/server-config/README.md`, plus the new files in
-   `docs/release/`.
-2. **Frontend stale-chunk handling:** `src/main.tsx`, `vercel.json`, and
-   `docs/deployment.md`.
-3. **Frontend E2E reliability:** `playwright.config.ts`, `e2e/auth/helpers.ts`,
-   `e2e/auth/sign-out.spec.ts`, `e2e/integrated/draft-resume.spec.ts`,
-   `e2e/local-draft-recovery.spec.ts`, `e2e/perf/navigation.spec.ts`, and
-   `e2e/perf/utils/measureRoute.ts`.
+## Security and operations
 
-These are logical commit boundaries, not authorization to create commits.
-Preserve the existing untracked frontend `test-results/` directory and do not
-include it. Review every staged diff before any future commit.
+- An old backend `.env` in public Git history contained database credentials and
+  a JWT secret. They differ from the local production configuration checked
+  during the audit. Confirm revocation or rotation with the relevant providers
+  and review access logs. Disuse alone does not establish revocation. Consider
+  history cleanup with the consequences described in the
+  [GitHub guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+- The [Zod record](zod-risk-acceptance.md) describes the current CLI override
+  and its review needs.
+- Review the [public policy drafts](public-policy-drafts.md) and supply the
+  operator details before publishing them as policies.
+- Confirm production backups, restore drills, monitoring, secret delivery and
+  rollback with the release operator. Follow the
+  [controlled deployment runbook](runbook.md).
+- If a restricted beta is required, enforce access on both the frontend and API.
+  Frontend hosting protection alone does not protect the API. The application
+  has no invite allowlist gate.
 
-## Version-control and artifact notes
+## Repository and artifact notes
 
-- The app source, Bun lockfiles, CI workflows, Vercel configuration, font WOFF2
-  files, backend Dockerfile, Prisma schema and migrations, and disposable E2E
-  Compose files are tracked.
-- `frontend/test-results/` is currently untracked. It contains local Playwright
-  output and must not be staged. `node_modules/`, `dist/`, and local `.env*`
-  files are ignored. No tracked environment file, private key, or conventional
-  secrets file was found by the filename scan; this is not a guarantee that
-  arbitrary text is secret-free.
-- Local screenshots, traces, reports and debug logs are excluded from the
-  frontend repository. The Vercel output directory is Vite's `dist/`.
-- `bun.lock` and Bun scripts are the verified package/install path used by CI.
-  Root `package-lock.json` files are also tracked, but their root dependency
-  specs differ from the manifests; do not use npm installation for this
-  candidate. Regenerating or removing those lockfiles is a separate owner
-  decision and was not done here.
-
-## Integrated test count
-
-The current integrated Playwright profile has 15 top-level `test()` cases in 11
-spec files, and the last disposable run passed all 15. The local E2E diff
-changes recovery behavior assertions in the existing draft-resume case: it now
-verifies that navigating away does not display the old browser dialog and that
-the meaningful recovery copy can be restored. It does not delete or skip a
-top-level test. The standalone `poem-owner-delete.spec.ts` remains present. The
-integrated Playwright config was not changed; only the default mocked profile
-excludes `e2e/integrated/**`, so the integrated runner remains separate. No
-integrated test declaration was removed in the current diff.
-
-## Owner decisions before public launch
-
-1. Review the accepted Zod record by 2027-01-12 and earlier if evidence of
-   additional exposure appears.
-2. Supply legal/operator identity, privacy contact, support channel, service
-   territories, retention periods, subprocessors and account/data deletion
-   process; then review the draft policies.
-3. Select and verify beta access enforcement for both frontend and API.
-4. Confirm hosting providers, production domain/origins, PostgreSQL and object
-   storage/CDN, proxy addresses, secrets delivery, backup/restore and
-   monitoring.
-5. Name the release operator and approver for database migration and
-   rollback/cutover.
+- Use the frozen Bun lockfiles for installation. The tracked `package-lock.json`
+  files differ from the manifests and are not the verified installation path.
+- Keep local `.env` files, `node_modules/`, `dist/` and Playwright
+  `test-results/` out of commits. Review staged changes before committing.
+- The repositories are separate. Coordinate API contract changes and deployment
+  order across them.
