@@ -57,6 +57,7 @@ import {
 import { createRateLimitPlugin } from 'server-config/rate-limiter/plugin';
 import { createHealthRouter } from 'server-config/health/router';
 import { prisma } from '@Prisma/PrismaClient';
+import { postgresRateCounter } from '@Prisma/SecurityCounterRepository';
 
 type MakeServerOptions = {
 	enableRealHash: boolean;
@@ -77,12 +78,18 @@ function makeServer({
 			// Global and auth-specific limits are applied separately.
 			.use(
 				enableRateLimit
-					? createRateLimitPlugin(AUTH_RATE_LIMIT_SETTINGS)
+					? createRateLimitPlugin(AUTH_RATE_LIMIT_SETTINGS, {
+							counter: postgresRateCounter,
+							namespace: 'auth',
+						})
 					: undefined,
 			)
 			.use(
 				enableRateLimit
-					? createRateLimitPlugin(RATE_LIMIT_SETTINGS)
+					? createRateLimitPlugin(RATE_LIMIT_SETTINGS, {
+							counter: postgresRateCounter,
+							namespace: 'global',
+						})
 					: undefined,
 			)
 			.use(enableLogger ? LoggerPlugin : undefined)

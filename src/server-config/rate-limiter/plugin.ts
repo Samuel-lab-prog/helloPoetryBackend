@@ -1,4 +1,5 @@
 import Elysia from 'elysia';
+import type { SharedRateCounter } from '@SharedKernel/ports/SecurityCounters';
 import { type RateLimitSettings } from './config';
 
 type RateLimitEntry = {
@@ -20,6 +21,11 @@ type RateLimitResult =
 type HeaderTarget =
 	| { set: (name: string, value: string) => void }
 	| Record<string, string | number>;
+
+type RateRequest = {
+	request: Request;
+	server: Parameters<RateLimitSettings['generator']>[1];
+};
 
 function applyRateLimitHeaders(
 	target: HeaderTarget,
@@ -77,22 +83,30 @@ function ensureEntry(
 	return current;
 }
 
-function recordRequest(
+async function recordRequest(
 	options: RateLimitSettings,
 	store: Map<string, RateLimitEntry>,
-	request: Request,
-	server: Parameters<RateLimitSettings['generator']>[1],
+	{ request, server }: RateRequest,
 	headers: HeaderTarget,
-): RateLimitResult {
+	shared?: { counter: SharedRateCounter; namespace: string },
+): Promise<RateLimitResult & { expiresAt?: number }> {
 	const clientKey = options.generator(request, server);
 	if (options.skip(request, clientKey)) return { skipped: true };
 
-	const entry = ensureEntry(store, clientKey, options.duration);
-	entry.count += 1;
-	store.set(clientKey, entry);
-	if (store.size > options.contextSize) {
-		const oldestKey = store.keys().next().value as string | undefined;
-		if (oldestKey !== undefined) store.delete(oldestKey);
+	let entry: RateLimitEntry;
+	if (shared) {
+		entry = await shared.counter.increment(
+			shared.namespace + ':' + clientKey,
+			options.duration,
+		);
+	} else {
+		entry = ensureEntry(store, clientKey, options.duration);
+		entry.count += 1;
+		store.set(clientKey, entry);
+		if (store.size > options.contextSize) {
+			const oldestKey = store.keys().next().value as string | undefined;
+			if (oldestKey !== undefined) store.delete(oldestKey);
+		}
 	}
 
 	const remaining = Math.max(options.max - entry.count, 0);
@@ -107,39 +121,48 @@ function recordRequest(
 		exceeded: entry.count > options.max,
 		remaining,
 		resetSeconds,
+		expiresAt: entry.expiresAt,
 	};
 }
 
-function decrementRequest(
+async function decrementRequest(
 	options: RateLimitSettings,
 	store: Map<string, RateLimitEntry>,
-	request: Request,
-	server: Parameters<RateLimitSettings['generator']>[1],
-): void {
+	{ request, server }: RateRequest,
+	expiresAt: number,
+	shared?: { counter: SharedRateCounter; namespace: string },
+): Promise<void> {
 	const clientKey = options.generator(request, server);
 	if (options.skip(request, clientKey)) return;
+	if (shared) {
+		await shared.counter.refund(shared.namespace + ':' + clientKey, expiresAt);
+		return;
+	}
 	const entry = store.get(clientKey);
-	if (!entry) return;
+	if (!entry || entry.expiresAt !== expiresAt) return;
 	entry.count = Math.max(0, entry.count - 1);
 	store.set(clientKey, entry);
 }
 
-export function createRateLimitPlugin(options: RateLimitSettings) {
+export function createRateLimitPlugin(
+	options: RateLimitSettings,
+	shared?: { counter: SharedRateCounter; namespace: string },
+) {
 	const store = new Map<string, RateLimitEntry>();
-	const countedRequests = new WeakSet<Request>();
+	const countedRequests = new WeakMap<Request, number>();
 
 	return new Elysia()
-		.onBeforeHandle({ as: 'global' }, (context) => {
-			const result = recordRequest(
+		.onBeforeHandle({ as: 'global' }, async (context) => {
+			const result = await recordRequest(
 				options,
 				store,
-				context.request,
-				context.server,
+				context,
 				context.set.headers,
+				shared,
 			);
 			if (result.skipped) return;
 
-			countedRequests.add(context.request);
+			countedRequests.set(context.request, result.expiresAt!);
 			if (!result.exceeded) return;
 			context.set.status = 429;
 			return cloneRateLimitResponse(
@@ -150,16 +173,16 @@ export function createRateLimitPlugin(options: RateLimitSettings) {
 				options.headers,
 			);
 		})
-		.onError({ as: 'global' }, (context) => {
+		.onError({ as: 'global' }, async (context) => {
 			if (context.code === 'NOT_FOUND' || context.set.status === 404) {
 				if (countedRequests.has(context.request)) return;
 
-				const result = recordRequest(
+				const result = await recordRequest(
 					options,
 					store,
-					context.request,
-					context.server,
+					context,
 					context.set.headers,
+					shared,
 				);
 				if (result.skipped || !result.exceeded) return;
 
@@ -174,7 +197,13 @@ export function createRateLimitPlugin(options: RateLimitSettings) {
 			}
 
 			if (!options.countFailedRequest && countedRequests.has(context.request)) {
-				decrementRequest(options, store, context.request, context.server);
+				await decrementRequest(
+					options,
+					store,
+					context,
+					countedRequests.get(context.request)!,
+					shared,
+				);
 			}
 		});
 }

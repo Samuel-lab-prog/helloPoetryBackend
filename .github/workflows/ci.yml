@@ -75,6 +75,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Audit dependencies
+        run: bun audit
+
       - name: Check environment
         run: bun run check:env:test
 

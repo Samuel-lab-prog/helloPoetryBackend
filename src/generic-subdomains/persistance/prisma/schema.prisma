@@ -351,6 +351,24 @@ enum PoemModerationStatus {
   removed
 }
 
+model NotificationJob {
+  id          String   @id @db.Uuid
+  payload     Json
+  attempts    Int      @default(0)
+  availableAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([availableAt])
+}
+
+model SecurityCounter {
+  key        String    @id
+  count      Int
+  expiresAt  DateTime  @db.Timestamptz(3)
+  lockedUntil DateTime? @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
 model Notification {
   id        Int      @id @default(autoincrement())
 

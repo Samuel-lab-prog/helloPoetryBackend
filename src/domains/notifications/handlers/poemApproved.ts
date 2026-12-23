@@ -1,11 +1,11 @@
 import { log } from '@GenericSubdomains/utils/logging/logger';
 import type { EventBus } from '@SharedKernel/events/EventBus';
-import { notificationsCommandsServices } from '../Composition';
+import { enqueueNotification } from '../Composition';
 
 export function registerPoemApprovedNotification(eventBus: EventBus) {
 	eventBus.subscribe('POEM_APPROVED', async (p) => {
 		try {
-			await notificationsCommandsServices.createNotification({
+			await enqueueNotification({
 				userId: p.authorId,
 				type: 'POEM_APPROVED',
 				actorId: undefined,
@@ -26,7 +26,7 @@ export function registerPoemApprovedNotification(eventBus: EventBus) {
 					poemId: p.poemId,
 					userId: p.authorId,
 				},
-				'New notification created for poem approval',
+				'Notification queued for poem approval',
 			);
 		} catch (err) {
 			log.error(

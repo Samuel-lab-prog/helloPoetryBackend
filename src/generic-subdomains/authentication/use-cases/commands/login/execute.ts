@@ -9,6 +9,8 @@ import type { UsersPublicContract } from '@Domains/users-management/public/Index
 import type { HashServices } from '@SharedKernel/ports/HashServices';
 import { UnauthorizedError } from '@DomainError';
 import { createLoginLockoutStore } from './lockout';
+import type { SharedLoginLockout } from '@SharedKernel/ports/SecurityCounters';
+import { LOGIN_LOCKOUT_OPTIONS } from 'server-config/auth/lockout';
 import {
 	hashRefreshToken,
 	refreshSessionExpiry,
@@ -23,19 +25,11 @@ interface LoginClientDependencies {
 	hashService: HashServices;
 	usersContract: UsersPublicContract;
 	sessionRepository: SessionRepository;
+	lockout?: SharedLoginLockout;
 }
 
-const LOCKOUT_THRESHOLD = Number(process.env.AUTH_LOCKOUT_THRESHOLD ?? 5);
-const LOCKOUT_WINDOW_MS = Number(
-	process.env.AUTH_LOCKOUT_WINDOW_MS ?? 15 * 60 * 1000,
-);
-const LOCKOUT_DURATION_MS = Number(
-	process.env.AUTH_LOCKOUT_DURATION_MS ?? 15 * 60 * 1000,
-);
 const lockoutState = createLoginLockoutStore({
-	threshold: LOCKOUT_THRESHOLD,
-	windowMs: LOCKOUT_WINDOW_MS,
-	durationMs: LOCKOUT_DURATION_MS,
+	...LOGIN_LOCKOUT_OPTIONS,
 	maxEntries: 10_000,
 });
 function normalizeKey(email: string) {
@@ -49,21 +43,22 @@ type LoginClient = NonNullable<
 async function findLoginClient(
 	usersContract: UsersPublicContract,
 	lockoutKey: string,
+	lockout: SharedLoginLockout,
 ): Promise<LoginClient> {
 	const client = await usersContract.selectAuthUserByEmail(lockoutKey);
 
 	if (client?.status === 'banned') {
-		lockoutState.recordFailure(lockoutKey);
+		await lockout.recordFailure(lockoutKey);
 		throw new UnauthorizedError('Client is banned');
 	}
 
-	const lockoutEntry = lockoutState.get(lockoutKey);
+	const lockoutEntry = await lockout.get(lockoutKey);
 	if (lockoutEntry?.lockedUntil && lockoutEntry.lockedUntil > Date.now()) {
 		throw new UnauthorizedError('Too many login attempts. Try again later.');
 	}
 
 	if (!client) {
-		lockoutState.recordFailure(lockoutKey);
+		await lockout.recordFailure(lockoutKey);
 		throw new UnauthorizedError('Invalid credentials');
 	}
 	return client;
@@ -74,6 +69,7 @@ async function verifyLoginPassword(
 	lockoutKey: string,
 	password: string,
 	hashService: HashServices,
+	lockout: SharedLoginLockout,
 ): Promise<void> {
 	const isPasswordValid = await hashService.compare(
 		password,
@@ -81,7 +77,7 @@ async function verifyLoginPassword(
 	);
 
 	if (isPasswordValid) return;
-	lockoutState.recordFailure(lockoutKey);
+	await lockout.recordFailure(lockoutKey);
 	throw new UnauthorizedError('Invalid credentials');
 }
 
@@ -134,14 +130,20 @@ async function executeLogin(
 	params: LoginClientParams,
 ): Promise<LoginResponse> {
 	const lockoutKey = normalizeKey(params.email);
-	const client = await findLoginClient(dependencies.usersContract, lockoutKey);
+	const lockout = dependencies.lockout ?? lockoutState;
+	const client = await findLoginClient(
+		dependencies.usersContract,
+		lockoutKey,
+		lockout,
+	);
 	await verifyLoginPassword(
 		client,
 		lockoutKey,
 		params.password,
 		dependencies.hashService,
+		lockout,
 	);
-	lockoutState.clear(lockoutKey);
+	await lockout.clear(lockoutKey);
 	return createLoginResponse(
 		client,
 		dependencies.tokenService,

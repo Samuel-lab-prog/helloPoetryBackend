@@ -1,12 +1,12 @@
 import { log } from '@GenericSubdomains/utils/logging/logger';
 import type { EventBus } from '@SharedKernel/events/EventBus';
-import { notificationsCommandsServices } from '../Composition';
+import { enqueueNotification } from '../Composition';
 
 export function registerCommentLikedNotification(eventBus: EventBus) {
 	return eventBus.subscribe('COMMENT_LIKED', async (payload) => {
 		if (payload.userId === payload.likerId) return;
 		try {
-			await notificationsCommandsServices.createNotification({
+			await enqueueNotification({
 				userId: payload.userId,
 				type: 'COMMENT_LIKED',
 				actorId: payload.likerId,

@@ -13,12 +13,17 @@ import {
 	refreshSessionFactory,
 } from './use-cases/commands/refresh/execute';
 import { sessionRepository } from './infra/commands-repository/repository';
+import { createPostgresLoginLockout } from '@Prisma/SecurityCounterRepository';
+import { LOGIN_LOCKOUT_OPTIONS } from 'server-config/auth/lockout';
+
+const lockout = createPostgresLoginLockout(LOGIN_LOCKOUT_OPTIONS);
 
 const login = loginClientFactory({
 	usersContract: usersPublicContract,
 	hashService: BcryptHashService,
 	tokenService: JwtTokenService,
 	sessionRepository,
+	lockout,
 });
 
 const loginWithFakeHash = loginClientFactory({
@@ -26,6 +31,7 @@ const loginWithFakeHash = loginClientFactory({
 	hashService: FakeHashService,
 	tokenService: JwtTokenService,
 	sessionRepository,
+	lockout,
 });
 
 const authenticate = authenticateClientFactory({

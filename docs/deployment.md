@@ -42,10 +42,12 @@ requires `TRUSTED_PROXY_IPS`. S3, cookie, upload, rate-limit and security
 settings are detailed in [server-config README](../src/server-config/README.md).
 Values and actual production configuration have not been inspected.
 
-The rate limiter stores counters in process memory; multiple API replicas do not
-share limits. Production behind a proxy must set `TRUST_PROXY=true` and
-`TRUSTED_PROXY_IPS` to the actual proxy peer addresses. Forwarded IP headers are
-used only for a trusted peer. `BOOTSTRAP_ALLOWED_IPS` is checked against the
+Rate limits and login lockouts share PostgreSQL counters across replicas. Apply
+the shared security counters migration before starting the updated API. Each
+request subject to rate limiting accesses the database, so monitor database
+capacity and availability. Production behind a proxy must set `TRUST_PROXY=true`
+and `TRUSTED_PROXY_IPS` to the actual proxy peer addresses. Forwarded IP headers
+are used only for a trusted peer. `BOOTSTRAP_ALLOWED_IPS` is checked against the
 resolved client IP; the bootstrap route also requires `BOOTSTRAP_SECRET`.
 `CDN_URL_ALLOWLIST` must contain the approved media origins for production audio
 association; an empty list now rejects such associations in production while
@@ -72,3 +74,15 @@ Prisma schema and migrations are in
 is `bun run db:migrate:prod`. `db:reset:*` and `db:drop:*` are destructive and
 are not deployment commands. Inspect migration compatibility and backups through
 the actual operations process before a production release.
+
+## Notification delivery
+
+Notification jobs are stored in PostgreSQL and retried by API replicas every
+five seconds, with exponential backoff up to five minutes. Workers use row
+locking to avoid processing the same job concurrently. Monitor the
+`NotificationJob` backlog and attempts. Failed jobs remain available for retry
+until processed or manually investigated.
+
+The job is enqueued after the originating business operation commits. A crash or
+database failure before enqueue can still lose the notification event. A
+transactional outbox would be needed to cover that gap.

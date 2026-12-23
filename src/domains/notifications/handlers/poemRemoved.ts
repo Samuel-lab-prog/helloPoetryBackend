@@ -1,13 +1,13 @@
 import { log } from '@GenericSubdomains/utils/logging/logger';
 import type { EventBus } from '@SharedKernel/events/EventBus';
-import { notificationsCommandsServices } from '../Composition';
+import { enqueueNotification } from '../Composition';
 
 export function registerPoemRemovedNotification(eventBus: EventBus) {
 	eventBus.subscribe('POEM_REMOVED', async (p) => {
 		try {
 			const reason = p.reason?.trim();
 			const reasonSuffix = reason ? ` Reason: ${reason}` : '';
-			await notificationsCommandsServices.createNotification({
+			await enqueueNotification({
 				userId: p.authorId,
 				type: 'POEM_REMOVED',
 				actorId: undefined,
@@ -29,7 +29,7 @@ export function registerPoemRemovedNotification(eventBus: EventBus) {
 					poemId: p.poemId,
 					userId: p.authorId,
 				},
-				'New notification created for poem removal',
+				'Notification queued for poem removal',
 			);
 		} catch (err) {
 			log.error(

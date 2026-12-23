@@ -1,4 +1,4 @@
-﻿import { createNotificationsCommandsRouter } from './adapters/CommandsRouter';
+import { createNotificationsCommandsRouter } from './adapters/CommandsRouter';
 import { createNotificationsQueriesRouter } from './adapters/QueriesRouter';
 import { queriesRepository } from './infra/queries-repository/repository';
 import { commandsRepository } from './infra/commands-repository/repository';
@@ -16,6 +16,7 @@ import {
 } from './use-cases/commands/Index';
 import { createNotificationFactory } from './use-cases/commands/create-notification/execute';
 import { markAllNotificationsAsReadFactory } from './use-cases/commands/mark-all/execute';
+export { enqueueNotification } from './infra/notification-delivery-service/service';
 
 const notificationsQueriesServices: NotificationsQueriesServices = {
 	getUserNotifications: getUserNotificationsFactory({

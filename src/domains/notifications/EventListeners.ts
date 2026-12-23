@@ -1,6 +1,6 @@
 import { log } from '@GenericSubdomains/utils/logging/logger';
 import { eventBus } from '@SharedKernel/events/EventBus';
-import { notificationsCommandsServices } from './Composition';
+import { enqueueNotification } from './Composition';
 import { registerPoemApprovedNotification } from './handlers/poemApproved';
 import { registerPoemRejectedNotification } from './handlers/poemRejected';
 import { registerPoemRemovedNotification } from './handlers/poemRemoved';
@@ -9,7 +9,7 @@ import { registerCommentLikedNotification } from './handlers/commentLiked';
 eventBus.subscribe('POEM_COMMENT_CREATED', async (p) => {
 	try {
 		if (p.authorId === p.commenterId) return;
-		await notificationsCommandsServices.createNotification({
+		await enqueueNotification({
 			userId: p.authorId,
 			type: 'POEM_COMMENT_CREATED',
 			actorId: p.commenterId,
@@ -31,7 +31,7 @@ eventBus.subscribe('POEM_COMMENT_CREATED', async (p) => {
 				poemId: p.poemId,
 				commentId: p.commentId,
 			},
-			'New notification created for poem comment',
+			'Notification queued for poem comment',
 		);
 	} catch (err) {
 		log.error(
@@ -49,7 +49,7 @@ eventBus.subscribe('POEM_COMMENT_CREATED', async (p) => {
 eventBus.subscribe('POEM_LIKED', async (p) => {
 	try {
 		if (p.userId === p.likerId) return;
-		await notificationsCommandsServices.createNotification({
+		await enqueueNotification({
 			userId: p.userId,
 			type: 'POEM_LIKED',
 			actorId: p.likerId,
@@ -69,7 +69,7 @@ eventBus.subscribe('POEM_LIKED', async (p) => {
 				entityType: 'POEM',
 				poemId: p.poemId,
 			},
-			'New notification created for poem like',
+			'Notification queued for poem like',
 		);
 	} catch (err) {
 		log.error(
@@ -86,7 +86,7 @@ eventBus.subscribe('POEM_LIKED', async (p) => {
 eventBus.subscribe('POEM_DEDICATED', async (p) => {
 	try {
 		if (p.userId === p.dedicatorId) return;
-		await notificationsCommandsServices.createNotification({
+		await enqueueNotification({
 			userId: p.userId,
 			type: 'POEM_DEDICATED',
 			actorId: p.dedicatorId,
@@ -108,7 +108,7 @@ eventBus.subscribe('POEM_DEDICATED', async (p) => {
 				entityType: 'POEM',
 				poemId: p.poemId,
 			},
-			'New notification created for poem dedication',
+			'Notification queued for poem dedication',
 		);
 	} catch (err) {
 		log.error(
@@ -125,7 +125,7 @@ eventBus.subscribe('POEM_DEDICATED', async (p) => {
 eventBus.subscribe('NEW_FRIEND_REQUEST', async (p) => {
 	try {
 		if (p.recipientId === p.requesterId) return;
-		await notificationsCommandsServices.createNotification({
+		await enqueueNotification({
 			userId: p.recipientId,
 			type: 'NEW_FRIEND_REQUEST',
 			actorId: p.requesterId,
@@ -146,7 +146,7 @@ eventBus.subscribe('NEW_FRIEND_REQUEST', async (p) => {
 				entityType: 'USER',
 				userId: p.recipientId,
 			},
-			'New notification created for friend request',
+			'Notification queued for friend request',
 		);
 	} catch (err) {
 		log.error(
@@ -163,7 +163,7 @@ eventBus.subscribe('NEW_FRIEND_REQUEST', async (p) => {
 eventBus.subscribe('NEW_FRIEND', async (p) => {
 	try {
 		if (p.userId === p.newFriendId) return;
-		await notificationsCommandsServices.createNotification({
+		await enqueueNotification({
 			userId: p.userId,
 			type: 'NEW_FRIEND',
 			actorId: p.newFriendId,
@@ -183,7 +183,7 @@ eventBus.subscribe('NEW_FRIEND', async (p) => {
 				entityType: 'USER',
 				userId: p.userId,
 			},
-			'New notification created for new friend',
+			'Notification queued for new friend',
 		);
 	} catch (err) {
 		log.error(
@@ -200,7 +200,7 @@ eventBus.subscribe('NEW_FRIEND', async (p) => {
 eventBus.subscribe('POEM_COMMENT_REPLIED', async (p) => {
 	try {
 		if (p.originalCommenterId === p.replierId) return;
-		await notificationsCommandsServices.createNotification({
+		await enqueueNotification({
 			userId: p.originalCommenterId,
 			type: 'POEM_COMMENT_REPLIED',
 			actorId: p.replierId,
@@ -224,7 +224,7 @@ eventBus.subscribe('POEM_COMMENT_REPLIED', async (p) => {
 				entityType: 'COMMENT',
 				commentId: p.commentId,
 			},
-			'New notification created for comment reply',
+			'Notification queued for comment reply',
 		);
 	} catch (err) {
 		log.error(
@@ -241,7 +241,7 @@ eventBus.subscribe('POEM_COMMENT_REPLIED', async (p) => {
 eventBus.subscribe('USER_MENTION_IN_POEM', async (p) => {
 	try {
 		if (p.userId === p.mentionerId) return;
-		await notificationsCommandsServices.createNotification({
+		await enqueueNotification({
 			userId: p.userId,
 			type: 'USER_MENTION_IN_POEM',
 			actorId: p.mentionerId,
@@ -263,7 +263,7 @@ eventBus.subscribe('USER_MENTION_IN_POEM', async (p) => {
 				entityType: 'POEM',
 				poemId: p.poemId,
 			},
-			'New notification created for poem mention',
+			'Notification queued for poem mention',
 		);
 	} catch (err) {
 		log.error(

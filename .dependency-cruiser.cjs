@@ -57,7 +57,7 @@ module.exports = {
 					'^node-inspect/lib/_inspect$',
 					'^node-inspect/lib/internal/inspect_client$',
 					'^node-inspect/lib/internal/inspect_repl$',
-					'^async_hooks$',
+					// AsyncLocalStorage from node:async_hooks is stable. ESLint restricts other exports.
 					'^punycode$',
 					'^domain$',
 					'^constants$',

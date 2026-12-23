@@ -2,6 +2,7 @@ import Elysia from 'elysia';
 import { describe, expect, it } from 'bun:test';
 import type { RateLimitSettings } from './config';
 import { createRateLimitPlugin } from './plugin';
+import type { SharedRateCounter } from '@SharedKernel/ports/SecurityCounters';
 
 function createTestOptions(
 	overrides: Partial<RateLimitSettings> = {},
@@ -22,9 +23,12 @@ function createTestOptions(
 	};
 }
 
-function createTestApp(options: RateLimitSettings) {
+function createTestApp(
+	options: RateLimitSettings,
+	shared?: { counter: SharedRateCounter; namespace: string },
+) {
 	return new Elysia()
-		.use(createRateLimitPlugin(options))
+		.use(createRateLimitPlugin(options, shared))
 		.get('/resource', ({ request }) => {
 			if (new URL(request.url).searchParams.has('fail'))
 				throw new Error('request failed');
@@ -45,6 +49,35 @@ function request(
 }
 
 describe('UNIT - Rate Limit Plugin', () => {
+	it('shares limits across instances and refunds failures in the same window', async () => {
+		const entries = new Map<string, { count: number; expiresAt: number }>();
+		const counter: SharedRateCounter = {
+			increment(key, duration) {
+				const entry = entries.get(key) ?? {
+					count: 0,
+					expiresAt: Date.now() + duration,
+				};
+				entry.count++;
+				entries.set(key, entry);
+				return Promise.resolve({ ...entry });
+			},
+			refund(key, expiresAt) {
+				const entry = entries.get(key);
+				if (entry?.expiresAt === expiresAt) entry.count--;
+				return Promise.resolve();
+			},
+		};
+		const shared = { counter, namespace: 'global' };
+		const options = createTestOptions({ max: 1, countFailedRequest: false });
+		const first = createTestApp(options, shared);
+		const second = createTestApp(options, shared);
+		expect(
+			(await request(first, 'client-a', '/resource?fail=true')).status,
+		).toBe(500);
+		expect((await request(second)).status).toBe(200);
+		expect((await request(first)).status).toBe(429);
+	});
+
 	it('allows requests within the limit and returns rate limit headers', async () => {
 		const app = createTestApp(createTestOptions());
 

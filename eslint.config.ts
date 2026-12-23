@@ -30,6 +30,16 @@ export default defineConfig([
 			'no-unmodified-loop-condition': 'error',
 			'no-useless-assignment': 'error',
 			'no-eval': 'error',
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: ['node:async_hooks', 'async_hooks'].map((name) => ({
+						name,
+						allowImportNames: ['AsyncLocalStorage'],
+						message: 'Use AsyncLocalStorage for asynchronous context tracking.',
+					})),
+				},
+			],
 			'@typescript-eslint/no-unused-vars': [
 				'error',
 				{ argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
